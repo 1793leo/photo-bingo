@@ -1,7 +1,8 @@
-// 賓果題目：改題目、順序、描述都只改這個檔案。
-// name  格子上的短名稱
+// 賓果題目：改題目和描述都只改這個檔案。格子順序每次隨機。
+// name  題目名稱
 // info  點開格子時顯示的說明
 // en    給辨識模型看的英文外觀描述（模型只懂英文）
+// center: true  固定放在正中間
 // ok    可以同時出現在照片裡、不算認錯的其他題目
 const SEA = ['海邊夕陽', '瀨戶內海', '跨海大橋', '海上鳥居', '高屋神社', '日式小船'];
 
@@ -57,12 +58,6 @@ export const TOPICS = [
   { name: '布丁狗', info: '三麗鷗布丁狗的相關商品。', center: true,
     en: ['Pompompurin, the Sanrio yellow dog with a brown beret', 'a photo of a Pompompurin plush toy', 'Pompompurin character merchandise', 'a cute yellow cartoon dog wearing a brown hat'] }
 ];
-
-// 標記 center 的題目固定放在正中間
-{
-  const i = TOPICS.findIndex(t => t.center);
-  if (i >= 0) TOPICS.splice((TOPICS.length - 1) / 2, 0, TOPICS.splice(i, 1)[0]);
-}
 
 // 不是題目的東西。沒有這些選項，模型會硬把任何圖片歸到某個題目。
 export const OTHERS = {

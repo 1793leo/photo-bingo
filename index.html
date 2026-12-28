@@ -20,10 +20,9 @@ h1{font-size:clamp(28px,7.6vw,44px);font-weight:900;line-height:1.05;margin:0}
 #gate{display:block;width:100%;height:auto;position:relative}
 .frame{margin:-1px 4% 0;padding:10px 6px;border:solid var(--red);border-width:0 clamp(8px,2.4vw,16px);background:var(--card)}
 #board{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.cell{aspect-ratio:1;border:0;border-radius:5px;padding:1px;background:#c9c9c9 center/cover;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
-.cell b{font-weight:900;font-size:clamp(13px,3.6vw,22px);line-height:1.15;text-align:center;max-width:4em}
-.cell:hover{background-color:#b9b9b9}.cell.drag{box-shadow:inset 0 0 0 5px var(--red)}
-.cell.done b{display:none}
+.cell{aspect-ratio:1;border:0;border-radius:5px;padding:1px;background:light-dark(#dcebf0,#20495b) center/cover;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.cell:hover svg{transform:translateY(-2px)}.cell.drag{box-shadow:inset 0 0 0 5px var(--red)}
+.cell svg{width:88%;height:88%}.cell.done svg{display:none}
 .cell.busy{animation:p .8s infinite alternate}@keyframes p{to{opacity:.4}}
 #lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #lines line{stroke:var(--red);stroke-width:7;stroke-linecap:round}#lines .o{stroke:#fff;stroke-width:12}
@@ -45,17 +44,34 @@ dialog h2{margin:0 0 6px;font-size:26px;font-weight:900;line-height:1.2}dialog p
 <header><h1>瀨戶內圖片賓果</h1><p id="score"></p></header>
 <svg id="gate" viewBox="0 0 640 84" aria-hidden="true"><path d="M0 4Q320 30 640 4L630 34Q320 52 10 34Z" fill="#d8391f"/><path d="M0 4Q320 30 640 4L637 13Q320 38 3 13Z" fill="#1d2b30"/><path d="M26 56h588v15H26z" fill="#d8391f"/><path d="M26 66h588v5H26z" fill="#a92611"/><path d="M302 38h36v24h-36z" fill="#1d2b30"/><path d="M26 34h16v50H26zM598 34h16v50h-16z" fill="#d8391f"/></svg>
 <div class="frame"><div id="board"></div></div>
-<footer><p id="msg" role="status">點一格看說明，再拍照或上傳。</p>
+<footer><p id="msg" role="status">點一個御守揭曉題目，找到後拍照填上。</p>
 <div class="row"><button id="preload" type="button">先下載辨識模型</button><button id="reset" type="button">全部清空</button></div></footer>
 </main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="charm" viewBox="0 0 60 60"><path d="M30 15C21 11 22 2 30 2s9 9 0 13" fill="none" stroke="#e9e2cf" stroke-width="3"/><path d="M20 11h20l8 9v34a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V20z" fill="currentColor"/><path d="M40 11l8 9v34a4 4 0 0 1-4 4h-5V11z" fill="#0002"/><path d="M12 20h36" stroke="#fff6" stroke-width="1.5"/><path d="M30 15l-7-3v7zM30 15l7-3v7z" fill="#e9e2cf"/><path d="M23.500 34a6.500 6.500 0 1 1 9.800 5.600c-2.300 1.400-3.300 2.600-3.300 5" fill="none" stroke="#fff" stroke-width="4.200" stroke-linecap="round"/><circle cx="30" cy="51.300" r="2.700" fill="#fff"/></symbol></svg>
 <dialog id="card" aria-labelledby="name">
 <h2 id="name"></h2><img id="photo" alt="" hidden><p id="why" hidden></p><p id="info"></p>
 <div class="row"><button class="main" id="choose" type="button"></button><button id="accept" type="button">就是這個，直接填上</button><button id="remove" type="button">移除照片</button><button id="close" type="button">關閉</button></div>
 </dialog>
 <input id="file" type="file" accept="image/*" hidden>
 <script type="module">
-import {TOPICS} from './topics.js?v=5';
-const N=Math.sqrt(TOPICS.length),KEY='photo-bingo-setouchi-v1',$=id=>document.getElementById(id);
+import {TOPICS as ALL} from './topics.js?v=6';
+const N=Math.sqrt(ALL.length),KEY='photo-bingo-setouchi-v1',ORDER=KEY+'-order',$=id=>document.getElementById(id);
+// 隨機排列，標記 center 的題目固定在正中間；順序存起來，重新整理不會變
+function shuffle(){
+  const a=ALL.filter(t=>!t.center),c=ALL.filter(t=>t.center);
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  a.splice((ALL.length-1)/2,0,...c);
+  try{localStorage.setItem(ORDER,JSON.stringify(a.map(t=>t.name)))}catch{}
+  return a;
+}
+function restore(){
+  try{
+    const a=JSON.parse(localStorage.getItem(ORDER)).map(n=>ALL.find(t=>t.name===n));
+    if(a.length===ALL.length&&new Set(a).size===a.length&&!a.includes(undefined))return a;
+  }catch{}
+  return shuffle();
+}
+let TOPICS=restore();
 const span=[...Array(N).keys()];
 const WINS=[...span.map(r=>span.map(c=>r*N+c)),...span.map(c=>span.map(r=>r*N+c)),span.map(i=>i*N+i),span.map(i=>i*N+N-1-i)];
 const ERR={
@@ -70,7 +86,8 @@ navigator.storage?.persist?.().catch(()=>{});
 const job=TOPICS.map(()=>0),failed={};   // failed：辨識沒通過、等玩家決定的照片
 let current=0,oldWins=0;
 
-$('board').innerHTML=TOPICS.map((t,i)=>`<button class="cell" id="cell${i}" type="button"><b>${t.name}</b></button>`).join('')+`<svg id="lines" viewBox="0 0 ${N*100} ${N*100}" aria-hidden="true"></svg>`;
+const CHARM=['#1f5f9e','#b5304a','#2f7a68','#6b4a98'];
+$('board').innerHTML=TOPICS.map((t,i)=>`<button class="cell" id="cell${i}" type="button"><svg viewBox="0 0 60 60" aria-hidden="true" style="color:${CHARM[(i*3+Math.floor(i/N))%CHARM.length]}"><use href="#charm"/></svg></button>`).join('')+`<svg id="lines" viewBox="0 0 ${N*100} ${N*100}" aria-hidden="true"></svg>`;
 const cells=[...document.querySelectorAll('.cell')];
 const say=t=>$('msg').textContent=t;
 const pic=i=>{const p=pics[TOPICS[i].name];return typeof p==='string'&&p.startsWith('data:image/jpeg;base64,')?p:''};
@@ -79,7 +96,7 @@ function draw(){
   cells.forEach((c,i)=>{
     const p=pic(i);
     c.classList.toggle('done',!!p);c.style.backgroundImage=p?`url("${p}")`:'';
-    c.setAttribute('aria-label',TOPICS[i].name+(p?'，已完成':'，未完成'));
+    c.setAttribute('aria-label',p?`${TOPICS[i].name}，已完成`:`第 ${i+1} 格，神祕題目，點擊揭曉`);
   });
   const wins=WINS.filter(w=>w.every(pic)),n=TOPICS.filter((_,i)=>pic(i)).length;
   $('lines').innerHTML=wins.map(w=>{
@@ -117,7 +134,7 @@ let worker,seq=0;
 const waiting=new Map();
 function ask(data,transfer=[]){
   if(!worker){
-    worker=new Worker('worker.js?v=5',{type:'module'});
+    worker=new Worker('worker.js?v=6',{type:'module'});
     worker.onmessage=({data:d})=>{
       if(d.progress){say(`正在下載辨識模型：${Math.round(d.progress/1e6)} MB（共約 155 MB）`);return}
       if(d.ready){say('正在辨識圖片…');return}
@@ -183,7 +200,7 @@ let arm=0;
 const disarm=()=>{clearTimeout(arm);arm=0;$('reset').textContent='全部清空'};
 $('reset').onclick=()=>{
   if(!arm){$('reset').textContent='確定清空？';arm=setTimeout(disarm,4000);return}
-  disarm();pics={};save();TOPICS.forEach((_,i)=>{job[i]++;delete failed[i];cells[i].classList.remove('busy')});draw();say('已清空，重新開始。');
+  disarm();pics={};save();TOPICS=shuffle();TOPICS.forEach((_,i)=>{job[i]++;delete failed[i];cells[i].classList.remove('busy')});draw();say('已清空，題目也重新洗牌了。');
 };
 draw();
 </script>

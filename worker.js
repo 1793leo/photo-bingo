@@ -1,12 +1,12 @@
 // 在瀏覽器內用 CLIP 模型比對圖片與題目，圖片不會上傳到任何伺服器。
 import { AutoTokenizer, AutoProcessor, CLIPTextModelWithProjection, CLIPVisionModelWithProjection, RawImage, env }
   from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-import { TOPICS, OTHERS } from './topics.js?v=5';
+import { TOPICS, OTHERS } from './topics.js?v=6';
 env.allowLocalModels = false;
 
 const MODEL = 'Xenova/clip-vit-base-patch32';
 // 判定標準：該題目排第一名，或比重達到這個值。調高較嚴格，調低較寬鬆。
-const PASS = 0.3;
+const PASS = 0.25;
 
 const GROUPS = { ...Object.fromEntries(TOPICS.map(t => [t.name, t.en])), ...OTHERS };
 const LABELS = Object.values(GROUPS).flat();
