@@ -5,48 +5,48 @@
 <title>瀨戶內圖片賓果</title>
 <meta name="description" content="岡山、廣島、香川、愛媛旅行用的 5x5 圖片賓果：拍下題目，辨識正確就填進格子。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;900&display=swap">
+<link rel="preload" href="Cubic_11.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#8fd3ea,#0b3f58);--ink:light-dark(#10222b,#eef8fb);--sea:light-dark(#1b7fae,#07293b);--red:#d8391f;--card:light-dark(#fff,#123646)}
+@font-face{font-family:Cubic11;src:url(Cubic_11.woff2) format('woff2');font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#93d3f1,#0e3052);--ink:light-dark(#10222b,#eef8fb);--red:#d8391f;--card:light-dark(#fff,#123646);--edge:light-dark(#10314a,#041220)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100dvh;background:linear-gradient(var(--bg) 0 55%,var(--sea) 55%);background-attachment:fixed;color:var(--ink);font:500 16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;padding:16px 12px 40px}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:18px/1.5 Cubic11,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-synthesis:none;padding:16px 12px 40px}
+#scene{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:-1;image-rendering:pixelated}
 main{max-width:640px;margin:auto}
 button{font:inherit;cursor:pointer}
 :focus-visible{outline:4px solid #ffd800;outline-offset:2px}
 [hidden]{display:none!important}
 header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:4px 12px;margin:0 6px 12px}
-h1{font-size:clamp(28px,7.6vw,44px);font-weight:900;line-height:1.05;margin:0}
-#score{margin:0;font-weight:900;white-space:nowrap}
-#gate{display:block;width:100%;height:auto;position:relative}
-.frame{margin:-1px 4% 0;padding:10px 6px;border:solid var(--red);border-width:0 clamp(8px,2.4vw,16px);background:var(--card)}
+h1{font-size:clamp(32px,8.6vw,48px);font-weight:400;line-height:1.05;margin:0}
+#score{margin:0;font-weight:400;white-space:nowrap}
+.frame{margin:4px;padding:8px;background:var(--card);box-shadow:0 -4px var(--edge),0 4px var(--edge),-4px 0 var(--edge),4px 0 var(--edge)}
 #board{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.cell{aspect-ratio:1;border:0;border-radius:5px;padding:1px;background:light-dark(#dcebf0,#20495b) center/cover;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.cell{aspect-ratio:1;border:0;border-radius:0;padding:0;background:light-dark(#c9e6f2,#20495b) center/cover;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 .cell.drag{box-shadow:inset 0 0 0 5px var(--red)}
-.cell svg{width:88%;height:88%}.cell.done svg{display:none}
+.cell svg{width:86%;height:86%}.cell.done svg{display:none}
 .cell.busy{animation:p .8s infinite alternate}@keyframes p{to{opacity:.4}}
 #lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#lines line{stroke:var(--red);stroke-width:7;stroke-linecap:round}#lines .o{stroke:#fff;stroke-width:12}
-#msg{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);margin:0;padding:12px 18px;border-radius:10px;background:#10222b;color:#fff;font-weight:900;text-align:center;z-index:2}#msg:empty{display:none}
+#lines line{stroke:var(--red);stroke-width:7;stroke-linecap:square}#lines .o{stroke:#fff;stroke-width:12}
+#msg{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);margin:0;padding:12px 18px;border-radius:0;background:#10222b;color:#fff;box-shadow:0 0 0 4px #fff;text-align:center;z-index:2}#msg:empty{display:none}
 .cell.hit{animation:h .5s 4 alternate}@keyframes h{to{box-shadow:0 0 0 5px #ffd800}}
 .row{display:flex;flex-wrap:wrap;gap:8px}
-.row button{min-height:46px;padding:0 16px;border-radius:8px;border:2px solid var(--ink);background:none;color:inherit;font-weight:900}
+.row button{min-height:46px;padding:0 16px;border-radius:0;border:2px solid var(--ink);background:none;color:inherit;font-weight:400}
 .row .main{background:var(--red);border-color:var(--red);color:#fff}
-dialog{width:min(440px,calc(100vw - 24px));border:0;border-radius:14px;padding:20px;background:var(--card);color:var(--ink)}
-dialog::backdrop{background:#0009}
-dialog h2{margin:0 0 6px;font-size:26px;font-weight:900;line-height:1.2}dialog p{margin:0 0 14px}
-.photo{display:block;width:100%;max-height:46vh;object-fit:contain;background:#0002;border-radius:8px;margin-bottom:14px}
-#near{margin-bottom:10px}#other{width:100%;min-height:46px;margin-bottom:14px;padding:0 12px;border:2px solid var(--ink);border-radius:8px;background:var(--card);color:inherit;font:inherit}#why{font-weight:900}
+dialog{width:min(440px,calc(100vw - 24px));border:0;border-radius:0;padding:20px;background:var(--card);color:var(--ink)}
+dialog{box-shadow:0 -4px var(--edge),0 4px var(--edge),-4px 0 var(--edge),4px 0 var(--edge)}dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 6px;font-size:26px;font-weight:400;line-height:1.2}dialog p{margin:0 0 14px}
+.photo{display:block;width:100%;max-height:46vh;object-fit:contain;background:#0002;border-radius:0;margin-bottom:14px}
+#near{margin-bottom:10px}#other{width:100%;min-height:46px;margin-bottom:14px;padding:0 12px;border:2px solid var(--ink);border-radius:0;background:var(--card);color:inherit;font:inherit}#why{font-weight:400}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
+<canvas id="scene" aria-hidden="true"></canvas>
 <main>
 <header><h1>瀨戶內圖片賓果</h1><p id="score"></p></header>
-<svg id="gate" viewBox="0 0 640 84" aria-hidden="true"><path d="M0 4Q320 30 640 4L630 34Q320 52 10 34Z" fill="#d8391f"/><path d="M0 4Q320 30 640 4L637 13Q320 38 3 13Z" fill="#1d2b30"/><path d="M26 56h588v15H26z" fill="#d8391f"/><path d="M26 66h588v5H26z" fill="#a92611"/><path d="M302 38h36v24h-36z" fill="#1d2b30"/><path d="M26 34h16v50H26zM598 34h16v50h-16z" fill="#d8391f"/></svg>
 <div class="frame"><div id="board"></div></div>
 <p id="msg" role="status"></p>
 </main>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="charm" viewBox="0 0 60 60"><path d="M30 15C21 11 22 2 30 2s9 9 0 13" fill="none" stroke="#e9e2cf" stroke-width="3"/><path d="M20 11h20l8 9v34a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V20z" fill="currentColor"/><path d="M40 11l8 9v34a4 4 0 0 1-4 4h-5V11z" fill="#0002"/><path d="M12 20h36" stroke="#fff6" stroke-width="1.5"/><path d="M30 15l-7-3v7zM30 15l7-3v7z" fill="#e9e2cf"/><path d="M23.500 34a6.500 6.500 0 1 1 9.800 5.600c-2.300 1.400-3.300 2.600-3.300 5" fill="none" stroke="#fff" stroke-width="4.200" stroke-linecap="round"/><circle cx="30" cy="51.300" r="2.700" fill="#fff"/></symbol></svg>
 <dialog id="card" aria-labelledby="name">
 <h2 id="name"></h2><img id="photo" class="photo" alt="" hidden><p id="why" hidden></p><p id="info"></p>
 <div class="row"><button class="main" id="choose" type="button"></button><button id="accept" type="button">就是這個，直接填上</button><button id="remove" type="button">移除照片</button><button id="close" type="button">關閉</button></div>
@@ -57,7 +57,7 @@ dialog h2{margin:0 0 6px;font-size:26px;font-weight:900;line-height:1.2}dialog p
 </dialog>
 <input id="file" type="file" accept="image/*" hidden>
 <script type="module">
-import {TOPICS as ALL} from './topics.js?v=9';
+import {TOPICS as ALL} from './topics.js?v=10';
 const N=Math.sqrt(ALL.length),KEY='photo-bingo-setouchi-v1',ORDER=KEY+'-order',$=id=>document.getElementById(id);
 // 隨機排列，標記 center 的題目固定在正中間；順序存起來，重新整理不會變
 function shuffle(){
@@ -89,8 +89,14 @@ navigator.storage?.persist?.().catch(()=>{});
 const job=TOPICS.map(()=>0),failed={};   // failed：辨識沒通過、等玩家決定的照片
 let current=-1,anyJob=0,anyThumb='',oldWins=0;
 
-const CHARM=['#1f5f9e','#b5304a','#2f7a68','#6b4a98'];
-$('board').innerHTML=TOPICS.map((t,i)=>`<button class="cell" id="cell${i}" type="button"><svg viewBox="0 0 60 60" aria-hidden="true" style="color:${CHARM[(i*3+Math.floor(i/N))%CHARM.length]}"><use href="#charm"/></svg></button>`).join('')+`<svg id="lines" viewBox="0 0 ${N*100} ${N*100}" aria-hidden="true"></svg>`;
+const CHARM=[['#2a6fb5','#1a4c85'],['#c23b55','#8c2439'],['#35907a','#21665a'],['#7a55ad','#543780']];
+// 像素御守：k 外框、c 布面、d 陰影、r 繩結、w 問號
+const ART=['......rrrr......','.....r....r.....','.....r....r.....','....kkrkkrkk....','...kccrrrrcdk...','..kcccrccrccdk..','..kcccccccccdk..','..kcccwwwwccdk..','..kccwwccwwcdk..','..kccccccwwcdk..','..kcccccwwccdk..','..kccccwwcccdk..','..kcccccccccdk..','..kccccwwcccdk..','..kddddddddddk..','...kkkkkkkkkk...'];
+const charm=([c,d])=>{
+  const color={k:'#10222b',c,d,r:'#f4e3b0',w:'#fff'};
+  return `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${ART.map((row,y)=>[...row.matchAll(/([a-z])\1*/g)].map(m=>`<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1" fill="${color[m[1]]}"/>`).join('')).join('')}</svg>`;
+};
+$('board').innerHTML=TOPICS.map((t,i)=>`<button class="cell" id="cell${i}" type="button">${charm(CHARM[(i*3+Math.floor(i/N))%CHARM.length])}</button>`).join('')+`<svg id="lines" viewBox="0 0 ${N*100} ${N*100}" aria-hidden="true"></svg>`;
 const cells=[...document.querySelectorAll('.cell')];
 // 訊息平常不顯示：辨識中一直留著，結果顯示幾秒後消失
 let anyBusy=false,hide=0;
@@ -139,7 +145,7 @@ let worker,seq=0;
 const waiting=new Map();
 function ask(data,transfer=[]){
   if(!worker){
-    worker=new Worker('worker.js?v=9',{type:'module'});
+    worker=new Worker('worker.js?v=10',{type:'module'});
     worker.onmessage=({data:d})=>{
       if(d.progress){say(`正在下載辨識模型：${Math.round(d.progress/1e6)} MB（共約 155 MB）`);return}
       if(d.ready){say('正在辨識圖片…');return}
@@ -250,5 +256,6 @@ $('close').onclick=()=>$('card').close();
 $('card').onclick=e=>{if(e.target===$('card'))$('card').close()};
 draw();
 </script>
+<script type="module" src="scene.js?v=10"></script>
 </body>
 </html>
