@@ -2,24 +2,23 @@
 <style>body{font:13px sans-serif;margin:8px}#o{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}#o div{border:3px solid #999}#o .y{border-color:green}#o .n{border-color:red}img{width:100%;height:90px;object-fit:cover;display:block}</style>
 <p id="s">start</p><div id="o"></div>
 <script type="module">
-const Q={'鳳梨酥':'pineapple cake Taiwan 鳳梨酥','珍珠奶茶':'bubble tea tapioca pearls','蚵仔煎':'蚵仔煎','魯肉飯':'滷肉飯','小籠包':'xiaolongbao','牛肉麵':'牛肉麵','蔥油餅':'蔥油餅','臭豆腐':'臭豆腐','肉圓':'肉圓 彰化',
- '-水餃':'jiaozi boiled dumplings','-拉麵':'ramen bowl','-貓':'cat portrait'};
-const s=document.getElementById('s'),o=document.getElementById('o'),w=new Worker('worker.js',{type:'module'}),wait=new Map();let ok=0,n=0,id=0;
+const Q={'蚵仔煎':'oyster omelette Taiwan','肉圓':'bawan Taiwanese meatball','小籠包':'xiaolongbao','臭豆腐':'stinky tofu','牛肉麵':'taiwanese beef noodle soup','魯肉飯':'滷肉飯','-水餃':'jiaozi boiled dumplings','-湯圓':'tangyuan bowl','-煎蛋':'omelette plate','-麻糬':'mochi','-咖哩':'curry rice plate'};
+const s=document.getElementById('s'),o=document.getElementById('o'),w=new Worker('worker.js?v=2',{type:'module'}),wait=new Map();let ok=0,n=0,id=0;
 w.onmessage=({data:d})=>{if(d.progress){s.textContent='MB '+Math.round(d.progress/1e6);return}if(d.ready)return;wait.get(d.id)(d)};
 w.onerror=e=>s.textContent='WORKER ERROR '+e.message;
 const sleep=t=>new Promise(r=>setTimeout(r,t));
 for(const[t,q]of Object.entries(Q)){
   let pages=[];
-  try{const j=await(await fetch('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:q+' filetype:bitmap',gsrnamespace:6,gsrlimit:6,prop:'imageinfo',iiprop:'url',iiurlwidth:500,format:'json',origin:'*'}))).json();pages=Object.values(j.query?.pages||{})}catch(e){s.textContent='API '+e}
+  try{const j=await(await fetch('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:q+' filetype:bitmap',gsrnamespace:6,gsrlimit:8,prop:'imageinfo',iiprop:'url',iiurlwidth:500,format:'json',origin:'*'}))).json();pages=Object.values(j.query?.pages||{})}catch(e){s.textContent='API '+e}
   for(const p of pages){
     const el=document.createElement('div');o.append(el);
     try{
-      const b=await(await fetch(p.imageinfo[0].thumburl)).blob(),m=await createImageBitmap(b),c=document.createElement('canvas');c.width=m.width;c.height=m.height;const g=c.getContext('2d');g.drawImage(m,0,0);
+      let b;for(let a=0;a<4;a++){const f=await fetch(p.imageinfo[0].thumburl);if(f.ok){b=await f.blob();break}await sleep(3000)}const m=await createImageBitmap(b),c=document.createElement('canvas');c.width=m.width;c.height=m.height;const g=c.getContext('2d');g.drawImage(m,0,0);
       const im=new Image;im.src=URL.createObjectURL(b);
-      const px=g.getImageData(0,0,c.width,c.height).data.buffer,k=++id,topic=t[0]=='-'?'小籠包':t;
+      const px=g.getImageData(0,0,c.width,c.height).data.buffer,k=++id,topic=t[0]=='-'?'肉圓':t;
       const r=await new Promise(z=>{wait.set(k,z);w.postMessage({id:k,topic,pixels:px,width:c.width,height:c.height},[px])});
       const good=t[0]=='-'?!r.match:r.match;n++;ok+=good;el.className=good?'y':'n';
-      el.append(im,`${t} `+(r.error||r.top.map(x=>x[0]+Math.round(x[1]*100)).join(' ')+` 本題${Math.round(r.mine*100)}`));
+      el.append(im,`${t} `+(r.error||r.rank.slice(0,3).map(x=>x[0]+Math.round(x[1]*100)).join(' ')+` | 蚵${Math.round(r.rank.find(x=>x[0]=='蚵仔煎')[1]*100)} 圓${Math.round(r.rank.find(x=>x[0]=='肉圓')[1]*100)} 籠${Math.round(r.rank.find(x=>x[0]=='小籠包')[1]*100)}`));
     }catch(e){el.append(t+' ERR '+e)}
     await sleep(150);
   }

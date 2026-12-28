@@ -8,13 +8,13 @@ const MODEL = 'Xenova/clip-vit-base-patch32';
 const TOPICS = {
   '鳳梨酥': ['a photo of Taiwanese pineapple cakes, small rectangular shortbread pastries with pineapple filling', 'a photo of a pineapple cake pastry'],
   '珍珠奶茶': ['a photo of bubble milk tea with black tapioca pearls in a cup', 'a photo of boba tea'],
-  '蚵仔煎': ['a photo of a Taiwanese oyster omelette covered in red sauce', 'a photo of an oyster omelet with egg and greens'],
+  '蚵仔煎': ['a photo of a Taiwanese oyster omelette covered in red sauce', 'a photo of an oyster omelet with egg and greens', 'a photo of a gooey starchy egg omelette with small oysters and sweet red sauce on a plate', 'a photo of oysters and eggs frying on a night market griddle'],
   '魯肉飯': ['a photo of braised minced pork over rice in a bowl', 'a photo of lu rou fan, Taiwanese braised pork rice'],
-  '小籠包': ['a photo of xiaolongbao soup dumplings in a bamboo steamer', 'a photo of round steamed soup dumplings with pleated tops'],
+  '小籠包': ['a photo of xiaolongbao soup dumplings in a bamboo steamer', 'a photo of round steamed soup dumplings with pleated tops', 'a photo of steamed buns with swirled pleats in a bamboo basket'],
   '牛肉麵': ['a photo of Taiwanese beef noodle soup with chunks of beef', 'a photo of a bowl of beef noodles in brown broth'],
   '蔥油餅': ['a photo of a flaky Chinese scallion pancake', 'a photo of a flat pan-fried green onion pancake'],
   '臭豆腐': ['a photo of deep fried stinky tofu with pickled cabbage', 'a photo of fried tofu cubes, Taiwanese street food'],
-  '肉圓': ['a photo of ba-wan, a Taiwanese meatball in translucent gelatinous dough with sauce', 'a photo of a translucent round dumpling covered in sweet sauce']
+  '肉圓': ['a photo of ba-wan, a Taiwanese meatball in translucent gelatinous dough with sauce', 'a photo of a translucent round dumpling covered in sweet sauce', 'a photo of a glossy gelatinous blob in thick brown sauce in a small bowl', 'a photo of a sticky chewy glutinous dumpling smothered in brown gravy']
 };
 
 // 不是題目的東西。沒有這些選項，模型會硬把任何圖片歸到九個題目之一。
@@ -72,7 +72,7 @@ async function run({ id, topic, pixels, width, height }) {
       .map(([name, labels]) => [name, labels.reduce((s, l) => s + scores[l], 0)])
       .sort((a, b) => b[1] - a[1]);
     const mine = rank.find(r => r[0] === topic)[1];
-    postMessage({ id, match: rank[0][0] === topic || mine >= PASS, seen: rank[0][0], mine, top: rank.slice(0, 3) });
+    postMessage({ id, match: rank[0][0] === topic || mine >= PASS, seen: rank[0][0], mine, rank });
   } catch (e) {
     console.error(e);
     postMessage({ id, error: e.code === 'model' ? 'model' : 'failed' });

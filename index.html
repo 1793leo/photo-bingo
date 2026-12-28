@@ -112,7 +112,7 @@ let worker,seq=0;
 const waiting=new Map();
 function getWorker(){
   if(worker)return worker;
-  worker=new Worker('worker.js',{type:'module'});
+  worker=new Worker('worker.js?v=2',{type:'module'});
   worker.onmessage=({data:d})=>{
     if(d.progress){say(`正在下載辨識模型：${Math.round(d.progress/1e6)} MB（共約 150 MB，只需下載一次）`);return}
     if(d.ready){say('正在辨識圖片…');return}
