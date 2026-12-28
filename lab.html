@@ -1,0 +1,55 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>lab</title>
+<style>body{font:12px sans-serif;margin:6px}#o{display:grid;grid-template-columns:repeat(14,1fr);gap:3px}img{width:100%;height:56px;object-fit:cover;display:block}pre{white-space:pre-wrap}</style>
+<pre id="s">start</pre><div id="o"></div>
+<script src="ort/ort.wasm.min.js"></script>
+<script type="module">
+import {AutoTokenizer,CLIPTextModelWithProjection} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+import {TOPICS,OTHERS} from './topics.js?v=lab1';
+const s=document.getElementById('s'),o=document.getElementById('o'),log=t=>s.textContent+='\n'+t,sleep=t=>new Promise(r=>setTimeout(r,t));
+ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('ort/',location).href;
+const GROUPS={...Object.fromEntries(TOPICS.map(t=>[t.name,t.en])),...OTHERS},LABELS=Object.values(GROUPS).flat();
+const Q={'桃子':'peach fruit','牛仔':'blue jeans denim','日式小船':'Kurashiki canal boat','日式城堡':'Matsuyama castle','海上鳥居':'Itsukushima floating torii','鹿':'Miyajima deer','廣島燒':'Hiroshima okonomiyaki','牡蠣':'oysters dish','路面電車':'Hiroden tram','楓葉饅頭':'momiji manju','橘子':'mikan orange fruit','木造溫泉':'Dogo Onsen Honkan','海邊夕陽':'sunset beach sea','烏龍麵':'sanuki udon','橄欖樹':'olive tree','高屋神社':'高屋神社 鳥居','貓咪':'stray cat street','腳踏車':'bicycle','檸檬':'lemon fruit','跨海大橋':'Great Seto Bridge','瀨戶內海':'Seto Inland Sea islands','人孔蓋':'Japan manhole cover color','布丁狗':'Pompompurin cafe','皮克敏':'Pikmin figure','-狗':'dog portrait','-拉麵':'ramen','-街':'Tokyo street','-咖啡':'coffee cup','-車':'red car','-人':'man portrait'};
+const imgs=[];
+try{
+for(const[t,q]of Object.entries(Q)){
+  const j=await(await fetch('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:q+' filetype:bitmap',gsrnamespace:6,gsrlimit:4,prop:'imageinfo',iiprop:'url',iiurlwidth:330,format:'json',origin:'*'}))).json();
+  for(const p of Object.values(j.query?.pages||{})){
+    let b;for(let a=0;a<4&&!b;a++){try{const f=await fetch(p.imageinfo[0].thumburl);if(f.ok)b=await f.blob()}catch{}if(!b)await sleep(2000)}
+    if(!b)continue;const el=document.createElement('div'),im=new Image;im.src=URL.createObjectURL(b);el.append(im,t);o.append(el);
+    imgs.push({t,m:await createImageBitmap(b),el});await sleep(60);
+  }
+}
+log('images '+imgs.length);
+const VAR=[['s0 q8','Xenova/mobileclip_s0','vision_model_quantized.onnx',256],['s0','Xenova/mobileclip_s0','vision_model.onnx',256],['s2 q8','Xenova/mobileclip_s2','vision_model_quantized.onnx',256],['b32 q8','Xenova/clip-vit-base-patch32','vision_model_quantized.onnx',224]];
+const T={};
+for(const[name,repo,file,size]of VAR){
+ try{
+  if(!T[repo]){
+    const tk=await AutoTokenizer.from_pretrained(repo),tm=await CLIPTextModelWithProjection.from_pretrained(repo,{dtype:'q8',device:'wasm'});const v=[];
+    for(let i=0;i<LABELS.length;i+=16){const r=await tm(tk(LABELS.slice(i,i+16),{padding:repo.includes('mobile')?'max_length':true,truncation:true}));v.push(...r.text_embeds.normalize().tolist())}
+    T[repo]=v;await tm.dispose();
+  }
+  const buf=await(await fetch(`https://huggingface.co/${repo}/resolve/main/onnx/${file}`)).arrayBuffer();
+  const ss=await ort.InferenceSession.create(buf,{executionProviders:['wasm']});
+  const c=new OffscreenCanvas(size,size),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';
+  let ms=0;const res={},bad=[];
+  for(const x of imgs){
+    const k=size/Math.min(x.m.width,x.m.height),w=x.m.width*k,h=x.m.height*k;g.fillStyle='#fff';g.fillRect(0,0,size,size);g.drawImage(x.m,(size-w)/2,(size-h)/2,w,h);
+    const d=g.getImageData(0,0,size,size).data,n=size*size,f=new Float32Array(3*n),M=size==224?[.48145466,.4578275,.40821073]:[0,0,0],S=size==224?[.26862954,.26130258,.27577711]:[1,1,1];
+    for(let i=0;i<n;i++)for(let ch=0;ch<3;ch++)f[ch*n+i]=(d[i*4+ch]/255-M[ch])/S[ch];
+    const t0=performance.now(),r=await ss.run({[ss.inputNames[0]]:new ort.Tensor('float32',f,[1,3,size,size])});ms+=performance.now()-t0;
+    let v=Array.from((r.image_embeds||r[ss.outputNames[0]]).data);const l=Math.hypot(...v);v=v.map(a=>a/l);
+    const W={};let q=0;for(const[nm,ls]of Object.entries(GROUPS)){W[nm]=0;for(const _ of ls)W[nm]+=Math.exp(100*T[repo][q++].reduce((a,b,i)=>a+b*v[i],0)-25)}
+    const share=t=>W[t.name]/Object.entries(W).filter(([n])=>n===t.name||!t.ok?.includes(n)).reduce((a,b)=>a+b[1],0);
+    const found=TOPICS.filter(t=>share(t)>=.25).sort((a,b)=>W[b.name]-W[a.name]).map(t=>t.name);
+    const near=[...TOPICS].sort((a,b)=>W[b.name]-W[a.name]).slice(0,3).map(t=>t.name);
+    const ok=x.t[0]=='-'?!found.length:found[0]===x.t;(res[x.t]??=[0,0,0]);res[x.t][1]++;res[x.t][0]+=ok;res[x.t][2]+=ok||near.includes(x.t);
+    x.el.append(document.createElement('br'),(ok?'✓':'✗'+(found[0]||'無')));
+  }
+  await ss.release?.();
+  const R=Object.values(res);log(`${name} ${(buf.byteLength/1e6).toFixed(0)}MB ${(ms/imgs.length).toFixed(0)}ms 自動${R.reduce((a,b)=>a+b[0],0)} 前三${R.reduce((a,b)=>a+b[2],0)}/${imgs.length} | `+Object.entries(res).map(([k,v])=>`${k}${v[0]}/${v[1]}`).join(' '));
+ }catch(e){log(name+' ERR '+(e.message||e))}
+}
+}catch(e){log('ERR '+e)}
+log('ALLDONE');
+</script>
