@@ -57,7 +57,7 @@ dialog h2{margin:0 0 6px;font-size:26px;font-weight:400;line-height:1.2}dialog p
 </dialog>
 <input id="file" type="file" accept="image/*" hidden>
 <script type="module">
-import {TOPICS as ALL,OTHERS} from './topics.js?v=12';
+import {TOPICS as ALL,OTHERS} from './topics.js?v=13';
 const N=Math.sqrt(ALL.length),KEY='photo-bingo-setouchi-v2',ORDER=KEY+'-order',$=id=>document.getElementById(id);
 // 隨機排列，標記 center 的題目固定在正中間；順序存起來，重新整理不會變
 function shuffle(){
@@ -69,7 +69,10 @@ function shuffle(){
 }
 function restore(){
   try{
-    const a=JSON.parse(localStorage.getItem(ORDER)).map(n=>ALL.find(t=>t.name===n));
+    const names=JSON.parse(localStorage.getItem(ORDER)),fresh=ALL.filter(t=>!names.includes(t.name));
+    // 換掉的題目由新題目接手原本的格子，其他格子不動
+    const a=names.map(n=>ALL.find(t=>t.name===n)||fresh.shift());
+    localStorage.setItem(ORDER,JSON.stringify(a.map(t=>t.name)));
     if(a.length===ALL.length&&new Set(a).size===a.length&&!a.includes(undefined))return a;
   }catch{}
   return shuffle();
@@ -162,7 +165,7 @@ let worker,seq=0;
 const waiting=new Map();
 function ask(data,transfer=[]){
   if(!worker){
-    worker=new Worker('worker.js?v=12');
+    worker=new Worker('worker.js?v=13');
     worker.postMessage({topics:ALL.map(({name,en,ok})=>({name,en,ok})),others:OTHERS});
     worker.onmessage=({data:d})=>{
       if(d.stage){say({download:`第一次使用，正在下載辨識模型 ${d.mb}／46 MB`,load:'正在啟動辨識…',run:'正在辨識照片…'}[d.stage]);return}
@@ -273,6 +276,6 @@ $('close').onclick=()=>$('card').close();
 $('card').onclick=e=>{if(e.target===$('card'))$('card').close()};
 draw();
 </script>
-<script type="module" src="scene.js?v=12"></script>
+<script type="module" src="scene.js?v=13"></script>
 </body>
 </html>

@@ -39,7 +39,7 @@ async function modelFile() {
 }
 
 async function vectors(count) {
-  const res = await fetch('vectors.bin?v=12');
+  const res = await fetch('vectors.bin?v=13');
   if (!res.ok) throw new Error('vectors ' + res.status);
   const raw = new Uint8Array(await res.arrayBuffer());
   if (raw.length !== count * DIM) throw new Error('vectors.bin 與 topics.js 不一致');

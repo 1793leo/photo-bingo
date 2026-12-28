@@ -4,13 +4,13 @@
 // en    給辨識模型看的英文外觀描述（模型只懂英文）
 // center: true  固定放在正中間
 // ok    可以同時出現在照片裡、不算認錯的其他題目
-const SEA = ['海邊夕陽', '瀨戶內海', '跨海大橋', '海上鳥居', '高屋神社', '日式小船'];
+const SEA = ['海邊夕陽', '瀨戶內海', '跨海大橋', '海上鳥居', '高屋神社', '日式小船', '漩渦'];
 
 export const TOPICS = [
   { name: '桃子', info: '桃子造型的物品，或真的桃子。岡山是桃太郎和白桃的故鄉。',
     en: ['a photo of a peach', 'a photo of a peach-shaped object or souvenir', 'a pink peach shaped decoration', 'a statue or mailbox of Momotaro the peach boy'] },
-  { name: '牛仔', info: '牛仔藍霜淇淋、牛仔布包，或牛仔街的裝飾。可以到倉敷兒島的牛仔街找。',
-    en: ['a photo of blue denim fabric', 'a photo of a denim bag', 'a photo of blue soft serve ice cream', 'a photo of jeans hanging as street decoration', 'a photo of blue jeans'] },
+  { name: '漩渦', info: '海上的漩渦。鳴門海峽的漩渦在滿潮和乾潮前後最明顯。',
+    en: ['a photo of a whirlpool in the sea', 'a photo of the Naruto whirlpools', 'a photo of swirling white foam and turbulent currents in the ocean', 'a photo of a tidal whirlpool seen from a boat or a bridge', 'an aerial photo of a spiral vortex in blue sea water'] },
   { name: '日式小船', info: '日式小船，或運河上的遊船。倉敷美觀地區有手划的川舟。', ok: ['海邊夕陽', '瀨戶內海'],
     en: ['a photo of a small wooden Japanese boat on a canal', 'a photo of tourists in a wooden rowboat on a canal with willow trees', 'a photo of a boatman with a straw hat on a river boat'] },
   { name: '日式城堡', info: '日式城堡的天守或城樓。岡山城、廣島城、松山城都算。',
@@ -49,7 +49,7 @@ export const TOPICS = [
     en: ['a photo of a bicycle', 'a photo of a parked bicycle by the sea', 'a photo of a person riding a bicycle', 'a photo of rental bicycles'] },
   { name: '檸檬', info: '檸檬，或檸檬相關產品：檸檬汽水、檸檬蛋糕都行。',
     en: ['a photo of lemons', 'a photo of lemons on a tree', 'a photo of a lemon drink or lemonade', 'a photo of lemon cakes or lemon flavored products with yellow packaging'] },
-  { name: '跨海大橋', info: '跨海大橋，或你們和大橋、海的合照。瀨戶大橋、島波海道的橋都算。', ok: ['海邊夕陽', '瀨戶內海'],
+  { name: '跨海大橋', info: '跨海大橋，或你們和大橋、海的合照。瀨戶大橋、島波海道、大鳴門橋都算。', ok: ['海邊夕陽', '瀨戶內海', '漩渦'],
     en: ['a photo of a large suspension bridge over the sea', 'a photo of a long cable-stayed bridge between islands', 'a photo of people posing in front of a big bridge and the sea'] },
   { name: '瀨戶內海', info: '看得到海和小島的瀨戶內海海景。', ok: [...SEA, '橄欖樹', '腳踏車'],
     en: ['a photo of the sea with many small islands', 'a photo of a calm blue sea and islands on the horizon', 'a photo of a view of the Seto Inland Sea', 'a photo of a beach and the ocean'] },
@@ -72,6 +72,7 @@ export const OTHERS = {
   '鳥': ['a photo of a bird'],
   '汽車或火車': ['a photo of a car', 'a photo of a train at a railway station', 'a photo of a bus', 'a photo of a motorcycle'],
   '大船': ['a photo of a ferry ship'],
+  '一般海浪或瀑布': ['a photo of waves breaking on rocks', 'a photo of a waterfall', 'a photo of the wake behind a boat'],
   '拉麵或其他麵': ['a photo of ramen', 'a photo of ramen with a boiled egg and pork slices', 'a photo of soba noodles', 'a photo of pasta'],
   '飯類': ['a photo of a rice bowl', 'a photo of curry rice', 'a photo of sushi'],
   '其他料理': ['a photo of a plate of food', 'a photo of fried chicken', 'a photo of a pizza'],
