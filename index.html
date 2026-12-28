@@ -36,7 +36,7 @@ dialog{width:min(440px,calc(100vw - 24px));border:0;border-radius:0;padding:20px
 dialog{box-shadow:0 -4px var(--edge),0 4px var(--edge),-4px 0 var(--edge),4px 0 var(--edge)}dialog::backdrop{background:#0009}
 dialog h2{margin:0 0 6px;font-size:26px;font-weight:400;line-height:1.2}dialog p{margin:0 0 14px}
 .photo{display:block;width:100%;max-height:46vh;object-fit:contain;background:#0002;border-radius:0;margin-bottom:14px}
-#near{margin-bottom:10px}#other{width:100%;min-height:46px;margin-bottom:14px;padding:0 12px;border:2px solid var(--ink);border-radius:0;background:var(--card);color:inherit;font:inherit}#why{font-weight:400}
+#near{margin-bottom:10px}#typed label{display:block;margin-bottom:6px}#typed .row{flex-wrap:nowrap}#other{flex:1;min-width:0;min-height:46px;padding:0 12px;border:2px solid var(--ink);border-radius:0;background:var(--card);color:inherit;font:inherit}#typederr{margin:6px 0 10px;min-height:1.5em;color:light-dark(#b3261e,#ff9d92)}#why{font-weight:400}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -53,11 +53,11 @@ dialog h2{margin:0 0 6px;font-size:26px;font-weight:400;line-height:1.2}dialog p
 </dialog>
 <dialog id="pick" aria-labelledby="pickname">
 <h2 id="pickname">沒有找到符合的題目</h2><img id="pickphoto" class="photo" alt="剛才上傳的照片"><p id="pickwhy"></p>
-<div class="row" id="near"></div><select id="other" aria-label="自己選題目"></select><div class="row"><button class="main" id="again" type="button">換一張照片</button><button id="pickclose" type="button">關閉</button></div>
+<div class="row" id="near"></div><form id="typed"><label for="other">自己輸入題目</label><div class="row"><input id="other" type="text" autocomplete="off" autocapitalize="off" enterkeyhint="done" maxlength="20" aria-describedby="typederr"><button class="main" type="submit">填上</button></div><p id="typederr" aria-live="polite"></p></form><div class="row"><button class="main" id="again" type="button">換一張照片</button><button id="pickclose" type="button">關閉</button></div>
 </dialog>
 <input id="file" type="file" accept="image/*" hidden>
 <script type="module">
-import {TOPICS as ALL,OTHERS} from './topics.js?v=15';
+import {TOPICS as ALL,OTHERS} from './topics.js?v=16';
 const N=Math.sqrt(ALL.length),KEY='photo-bingo-setouchi-v2',ORDER=KEY+'-order',$=id=>document.getElementById(id);
 // 隨機排列，標記 center 的題目固定在正中間；順序存起來，重新整理不會變
 function shuffle(){
@@ -213,10 +213,7 @@ function offer(names,why,title){
   $('near').replaceChildren(...names.map(n=>{
     const b=document.createElement('button');b.type='button';b.textContent=`填到「${n}」`;
     b.onclick=()=>{place(n,anyThumb,`「${n}」已填上。`);$('pick').close()};return b}));
-  // 模型認不出來時的後路：自己從還沒完成的題目裡選
-  const rest=ALL.filter(t=>!pic(at(t.name))&&!names.includes(t.name));
-  $('other').hidden=!rest.length;
-  $('other').replaceChildren(new Option(names.length?'都不是，自己選題目…':'選擇題目…',''),...rest.map(t=>new Option(t.name)));
+  $('other').value='';$('typederr').textContent='';
   if(!$('card').open&&!$('pick').open)$('pick').showModal();
 }
 async function uploadAny(file){
@@ -232,7 +229,7 @@ async function uploadAny(file){
     if(id!==anyJob)return;
     const open=n=>!pic(at(n)),hit=r.found.find(open);
     const maybe=r.rivals.length?[r.found[0],...r.rivals].filter(open):[];
-    if(maybe.length){say('這張無法確定是哪一題，請自己填。');offer([],'從清單選一個題目，照片就會填進那一格。','請自己填題目');}
+    if(maybe.length){say('這張無法確定是哪一題，請自己填。');offer([],'輸入題目名稱，照片就會填進那一格。','請自己填題目');}
     else if(hit)place(hit,thumb,`認出「${hit}」，已填進第 ${at(hit)+1} 格。`);
     else if(r.found.length){
       const n=r.found[0];say(`這張是「${n}」，那一格已經完成了。`);
@@ -244,7 +241,7 @@ async function uploadAny(file){
   }catch(e){
     if(id!==anyJob)return;
     const why=(ERR[e?.code]||ERR.failed)+(e?.detail?`（${e.detail}）`:'');say(why);
-    if(e?.code!=='unreadable')offer([],why+'也可以先自己選題目填上。','目前無法辨識');
+    if(e?.code!=='unreadable')offer([],why+'也可以先自己輸入題目填上。','目前無法辨識');
   }
   finally{if(id===anyJob)anyBusy=false}
 }
@@ -269,7 +266,24 @@ $('choose').onclick=()=>{$('file').value='';$('file').click()};
 $('file').onchange=e=>{const f=e.target.files[0];$('card').close();$('pick').close();current<0?uploadAny(f):upload(current,f)};
 function pickAny(){if(anyBusy)return;current=-1;$('file').value='';$('file').click()}
 $('again').onclick=pickAny;
-$('other').onchange=e=>{const n=e.target.value;if(n){place(n,anyThumb,`「${n}」已填上。`);$('pick').close()}};
+// 打字輸入題目：完整名稱、別名或部分名稱都可以，不洩漏其他題目
+const norm=x=>x.toLowerCase().replace(/[\s，。、！!？?「」]/g,'').replace(/臺/g,'台').replace(/猫/g,'貓').replace(/厳|严/g,'嚴');
+function match(input){
+  const q=norm(input);if(!q)return[];
+  const words=ALL.map(t=>[t.name,[t.name,...(t.alias||'').split(' ')].map(norm).filter(Boolean)]);
+  const same=words.filter(([,w])=>w.includes(q));
+  return(same.length?same:words.filter(([,w])=>w.some(x=>x.includes(q)||x.length>1&&q.includes(x)))).map(([n])=>n);
+}
+$('typed').onsubmit=e=>{
+  e.preventDefault();
+  const v=$('other').value,hit=match(v),bad=m=>{$('typederr').textContent=m;$('other').focus()};
+  if(!norm(v))return bad('請先輸入題目。');
+  if(!hit.length)return bad('沒有這個題目，換個說法試試。');
+  if(hit.length>1)return bad('符合的題目不只一個，請寫清楚一點。');
+  if(pic(at(hit[0])))return bad(`「${hit[0]}」已經有照片了。`);
+  place(hit[0],anyThumb,`「${hit[0]}」已填上。`);$('pick').close();
+};
+$('other').oninput=()=>$('typederr').textContent='';
 $('pickclose').onclick=()=>$('pick').close();
 $('pick').onclick=e=>{if(e.target===$('pick'))$('pick').close()};
 $('accept').onclick=()=>{fill(current,failed[current].thumb,`「${TOPICS[current].name}」已填上。`);$('card').close()};
