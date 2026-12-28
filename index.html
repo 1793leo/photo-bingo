@@ -23,7 +23,7 @@ h1{font-size:clamp(32px,8.6vw,48px);font-weight:400;line-height:1.05;margin:0}
 #board{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .cell{aspect-ratio:1;border:0;border-radius:0;padding:0;background:light-dark(#c9e6f2,#20495b) center/cover;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 .cell.drag{box-shadow:inset 0 0 0 5px var(--red)}
-.cell svg{width:86%;height:86%}.cell.done svg{display:none}
+.cell img{display:block;width:100%;height:100%;image-rendering:pixelated}.cell.done img{display:none}
 .cell.busy{animation:p .8s infinite alternate}@keyframes p{to{opacity:.4}}
 #lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #lines line{stroke:var(--red);stroke-width:7;stroke-linecap:square}#lines .o{stroke:#fff;stroke-width:12}
@@ -58,7 +58,7 @@ dialog h2{margin:0 0 6px;font-size:26px;font-weight:400;line-height:1.2}dialog p
 <input id="file" type="file" accept="image/*" hidden>
 <script type="module">
 import {TOPICS as ALL,OTHERS} from './topics.js?v=12';
-const N=Math.sqrt(ALL.length),KEY='photo-bingo-setouchi-v1',ORDER=KEY+'-order',$=id=>document.getElementById(id);
+const N=Math.sqrt(ALL.length),KEY='photo-bingo-setouchi-v2',ORDER=KEY+'-order',$=id=>document.getElementById(id);
 // 隨機排列，標記 center 的題目固定在正中間；順序存起來，重新整理不會變
 function shuffle(){
   const a=ALL.filter(t=>!t.center),c=ALL.filter(t=>t.center);
@@ -84,20 +84,29 @@ const ERR={
   failed:'辨識時發生問題，請再試一次。'
 };
 let pics={};
-try{pics=JSON.parse(localStorage.getItem(KEY))||{};localStorage.removeItem('photo-bingo-v1')}catch{}
+try{pics=JSON.parse(localStorage.getItem(KEY))||{};for(const k of['photo-bingo-v1','photo-bingo-setouchi-v1','photo-bingo-setouchi-v1-order'])localStorage.removeItem(k)}catch{}
 for(const k of['transformers-cache','bingo-text'])self.caches?.delete(k).catch(()=>{});   // 清掉舊版模型
 navigator.storage?.persist?.().catch(()=>{});
 const job=TOPICS.map(()=>0),failed={};   // failed：辨識沒通過、等玩家決定的照片
 let current=-1,anyJob=0,anyThumb='',oldWins=0;
 
-const CHARM=[['#2a6fb5','#1a4c85'],['#c23b55','#8c2439'],['#35907a','#21665a'],['#7a55ad','#543780']];
-// 像素御守：k 外框、c 布面、d 陰影、r 繩結、w 問號
-const ART=['......rrrr......','.....r....r.....','.....r....r.....','....kkrkkrkk....','...kccrrrrcdk...','..kcccrccrccdk..','..kcccccccccdk..','..kcccwwwwccdk..','..kccwwccwwcdk..','..kccccccwwcdk..','..kcccccwwccdk..','..kccccwwcccdk..','..kcccccccccdk..','..kccccwwcccdk..','..kddddddddddk..','...kkkkkkkkkk...'];
-const charm=([c,d])=>{
-  const color={k:'#10222b',c,d,r:'#f4e3b0',w:'#fff'};
-  return `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${ART.map((row,y)=>[...row.matchAll(/([a-z])\1*/g)].map(m=>`<rect x="${m.index}" y="${y}" width="${m[0].length}" height="1" fill="${color[m[1]]}"/>`).join('')).join('')}</svg>`;
-};
-$('board').innerHTML=TOPICS.map((t,i)=>`<button class="cell" id="cell${i}" type="button">${charm(CHARM[(i*3+Math.floor(i/N))%CHARM.length])}</button>`).join('')+`<svg id="lines" viewBox="0 0 ${N*100} ${N*100}" aria-hidden="true"></svg>`;
+// 問號磁磚：24x24 像素，天空、兩層海浪和有描邊的問號
+const MARK=['..wwwwww..','.wwwwwwww.','www....www','www....www','.......www','......wwww','....wwwww.','...wwww...','...www....','...www....','..........','...www....','...www....','...www....'];
+function tile([sky,far,near,foam,ink]){
+  const S=24,c=document.createElement('canvas');c.width=c.height=S;
+  const g=c.getContext('2d'),dot=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};
+  const CREST=[2,1,0,0,0,1,2,3,3,3,3,3];
+  dot(0,0,S,S,sky);
+  for(const[top,shift,body]of[[12,3,far],[17,9,near]])for(let x=0;x<S;x++){
+    const y=top+CREST[(x+shift)%12];dot(x,y,1,S-y,body);dot(x,y,1,1,foam);
+  }
+  const px=(ox,oy,f)=>MARK.forEach((r,y)=>[...r].forEach((k,x)=>k==='w'&&dot(7+x+ox,5+y+oy,1,1,f)));
+  for(const[x,y]of[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1],[0,2],[1,2],[-1,2]])px(x,y,ink);
+  dot(11,9,2,2,ink);px(0,0,'#fffdf2');
+  return c.toDataURL();
+}
+const TILES=[['#8fd0f0','#4a9fd4','#2a78b5','#e6f7fd','#123a63'],['#a5e0dc','#4db8b8','#278c96','#eafaf6','#134a5c']].map(tile),CENTER=tile(['#ffd9a8','#f79a76','#dd6457','#fff1dc','#6e2433']);
+$('board').innerHTML=TOPICS.map((t,i)=>`<button class="cell" id="cell${i}" type="button"><img src="${t.center?CENTER:TILES[i%2]}" alt="" draggable="false"></button>`).join('')+`<svg id="lines" viewBox="0 0 ${N*100} ${N*100}" aria-hidden="true"></svg>`;
 const cells=[...document.querySelectorAll('.cell')];
 // 訊息平常不顯示：辨識中一直留著，結果顯示幾秒後消失
 let anyBusy=false,hide=0;
