@@ -1,4 +1,4 @@
-// 賓果題目：改題目和描述都只改這個檔案。格子順序每次隨機。
+// 賓果題目：改題目和描述都改這個檔案，改完要用 build.html 重新產生 vectors.json。格子順序每次隨機。
 // name  題目名稱
 // info  點開格子時顯示的說明
 // en    給辨識模型看的英文外觀描述（模型只懂英文）
@@ -62,20 +62,20 @@ export const TOPICS = [
 // 不是題目的東西。沒有這些選項，模型會硬把任何圖片歸到某個題目。
 export const OTHERS = {
   '人物': ['a selfie of a person', 'a photo of a group of people'],
-  '街景': ['a photo of a city street', 'a photo of a modern building', 'a photo of a shop front'],
+  '街景': ['a photo of a city street', 'a photo of a city skyline at night', 'a photo of a crowded shopping street with neon signs', 'a photo of an empty country road', 'a photo of a modern building', 'a photo of a shop front'],
   '一般日式房屋': ['a photo of an ordinary Japanese house', 'a photo of a Japanese temple'],
   '一般鳥居或神社': ['a photo of a small shrine in a forest'],
   '山或樹林': ['a photo of a mountain forest', 'a photo of a tree in a park'],
   '河流或湖泊': ['a photo of a river in a city', 'a photo of a lake'],
   '花': ['a photo of flowers'],
-  '狗': ['a photo of a real dog'],
+  '狗': ['a photo of a real dog', 'a photo of a puppy', 'a photo of a dog with a collar'],
   '鳥': ['a photo of a bird'],
   '汽車或火車': ['a photo of a car', 'a photo of a train at a railway station', 'a photo of a bus', 'a photo of a motorcycle'],
   '大船': ['a photo of a ferry ship'],
-  '拉麵或其他麵': ['a photo of ramen', 'a photo of soba noodles', 'a photo of pasta'],
+  '拉麵或其他麵': ['a photo of ramen', 'a photo of ramen with a boiled egg and pork slices', 'a photo of soba noodles', 'a photo of pasta'],
   '飯類': ['a photo of a rice bowl', 'a photo of curry rice', 'a photo of sushi'],
   '其他料理': ['a photo of a plate of food', 'a photo of fried chicken', 'a photo of a pizza'],
-  '甜點': ['a photo of a cake', 'a photo of vanilla ice cream', 'a photo of cookies', 'a photo of a round bun'],
+  '甜點': ['a photo of bread','a photo of a cake', 'a photo of vanilla ice cream', 'a photo of cookies', 'a photo of a round bun'],
   '飲料': ['a photo of a cup of coffee', 'a photo of a glass of beer'],
   '其他水果': ['a photo of apples', 'a photo of grapes', 'a photo of strawberries'],
   '其他玩偶': ['a photo of a teddy bear', 'a photo of a cartoon character toy', 'a photo of Pikachu', 'a photo of Hello Kitty'],

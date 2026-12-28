@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>產生題目向量</title>
+<style>body{margin:0;font:14px sans-serif}canvas{display:block}</style><canvas id="c" width="1280" height="8"></canvas><p id="s">計算中…</p>
+<!-- 維護用：把 topics.js 的英文描述算成向量，畫成黑白點陣（每個位元一個像素） -->
+<script type="module">
+import {AutoTokenizer,CLIPTextModelWithProjection} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+import {TOPICS,OTHERS} from './topics.js?v=11';
+const L=[...TOPICS.flatMap(t=>t.en),...Object.values(OTHERS).flat()],R='Xenova/mobileclip_s0',s=document.getElementById('s'),c=document.getElementById('c');
+try{
+  const tk=await AutoTokenizer.from_pretrained(R),tm=await CLIPTextModelWithProjection.from_pretrained(R,{dtype:'q8',device:'wasm'}),v=[];
+  for(let i=0;i<L.length;i+=16)v.push(...(await tm(tk(L.slice(i,i+16),{padding:'max_length',truncation:true}))).text_embeds.tolist());
+  const bytes=new Uint8Array(v.flatMap(x=>{const m=Math.max(...x.map(Math.abs));return x.map(a=>Math.round(a/m*127)+128)}));
+  c.height=Math.ceil(bytes.length*8/1280);const g=c.getContext('2d'),d=g.createImageData(1280,c.height);
+  for(let i=0;i<1280*c.height;i++){const b=(bytes[i>>3]??0)>>(7-i%8)&1;d.data.set([b*255,b*255,b*255,255],i*4)}
+  g.putImageData(d,0,0);
+  const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  s.textContent=`READY n=${L.length} dim=${v[0].length} h=${c.height} dpr=${devicePixelRatio} sha=${h}`;
+}catch(e){s.textContent='ERR '+(e.message||e)}
+</script>
