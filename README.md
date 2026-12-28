@@ -3,7 +3,7 @@
 瀨戶內旅行用的 5x5 圖片賓果。點任何一個問號拍照或上傳，會自動填進符合的格子。
 
 - `index.html`：畫面與遊戲邏輯
-- `topics.js`：題目、說明與辨識描述
+- `topics.js`：題目與辨識描述
 - `vectors.bin`：題目描述的向量。改了 `topics.js` 就要用 `build.html` 重新產生
 - `worker.js`：圖片辨識（MobileCLIP S0 + `ort/` 的 ONNX Runtime）與判定標準
 
