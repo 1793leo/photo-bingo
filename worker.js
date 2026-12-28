@@ -1,7 +1,7 @@
 // 在瀏覽器內用 CLIP 模型比對圖片與題目，圖片不會上傳到任何伺服器。
 import { AutoTokenizer, AutoProcessor, CLIPTextModelWithProjection, CLIPVisionModelWithProjection, RawImage, env }
   from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-import { TOPICS, OTHERS } from './topics.js?v=7';
+import { TOPICS, OTHERS } from './topics.js?v=8';
 env.allowLocalModels = false;
 
 const MODEL = 'Xenova/clip-vit-base-patch32';

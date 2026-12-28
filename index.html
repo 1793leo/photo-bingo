@@ -21,7 +21,7 @@ h1{font-size:clamp(28px,7.6vw,44px);font-weight:900;line-height:1.05;margin:0}
 .frame{margin:-1px 4% 0;padding:10px 6px;border:solid var(--red);border-width:0 clamp(8px,2.4vw,16px);background:var(--card)}
 #board{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .cell{aspect-ratio:1;border:0;border-radius:5px;padding:1px;background:light-dark(#dcebf0,#20495b) center/cover;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
-.cell:hover svg{transform:translateY(-2px)}.cell.drag{box-shadow:inset 0 0 0 5px var(--red)}
+.cell:disabled{cursor:default}.cell.drag{box-shadow:inset 0 0 0 5px var(--red)}
 .cell svg{width:88%;height:88%}.cell.done svg{display:none}
 .cell.busy{animation:p .8s infinite alternate}@keyframes p{to{opacity:.4}}
 #lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -37,7 +37,7 @@ dialog{width:min(440px,calc(100vw - 24px));border:0;border-radius:14px;padding:2
 dialog::backdrop{background:#0009}
 dialog h2{margin:0 0 6px;font-size:26px;font-weight:900;line-height:1.2}dialog p{margin:0 0 14px}
 .photo{display:block;width:100%;max-height:46vh;object-fit:contain;background:#0002;border-radius:8px;margin-bottom:14px}
-#near{margin-bottom:14px}#why{font-weight:900}
+#near{margin-bottom:10px}#other{width:100%;min-height:46px;margin-bottom:14px;padding:0 12px;border:2px solid var(--ink);border-radius:8px;background:var(--card);color:inherit;font:inherit}#why{font-weight:900}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -46,7 +46,7 @@ dialog h2{margin:0 0 6px;font-size:26px;font-weight:900;line-height:1.2}dialog p
 <header><h1>瀨戶內圖片賓果</h1><p id="score"></p></header>
 <svg id="gate" viewBox="0 0 640 84" aria-hidden="true"><path d="M0 4Q320 30 640 4L630 34Q320 52 10 34Z" fill="#d8391f"/><path d="M0 4Q320 30 640 4L637 13Q320 38 3 13Z" fill="#1d2b30"/><path d="M26 56h588v15H26z" fill="#d8391f"/><path d="M26 66h588v5H26z" fill="#a92611"/><path d="M302 38h36v24h-36z" fill="#1d2b30"/><path d="M26 34h16v50H26zM598 34h16v50h-16z" fill="#d8391f"/></svg>
 <div class="frame"><div id="board"></div></div>
-<footer><p id="msg" role="status">看到像題目的東西就拍下來，會自動填進符合的格子。也可以點御守先看題目。</p>
+<footer><p id="msg" role="status">看到像題目的東西就拍下來，會自動填進符合的格子。</p>
 <button id="any" type="button">拍照或上傳，自動找格子</button>
 <div class="row"><button id="preload" type="button">先下載辨識模型</button><button id="reset" type="button">全部清空</button></div></footer>
 </main>
@@ -57,11 +57,11 @@ dialog h2{margin:0 0 6px;font-size:26px;font-weight:900;line-height:1.2}dialog p
 </dialog>
 <dialog id="pick" aria-labelledby="pickname">
 <h2 id="pickname">沒有找到符合的題目</h2><img id="pickphoto" class="photo" alt="剛才上傳的照片"><p id="pickwhy"></p>
-<div class="row" id="near"></div><div class="row"><button class="main" id="again" type="button">換一張照片</button><button id="pickclose" type="button">關閉</button></div>
+<div class="row" id="near"></div><select id="other" aria-label="自己選題目"></select><div class="row"><button class="main" id="again" type="button">換一張照片</button><button id="pickclose" type="button">關閉</button></div>
 </dialog>
 <input id="file" type="file" accept="image/*" hidden>
 <script type="module">
-import {TOPICS as ALL} from './topics.js?v=7';
+import {TOPICS as ALL} from './topics.js?v=8';
 const N=Math.sqrt(ALL.length),KEY='photo-bingo-setouchi-v1',ORDER=KEY+'-order',$=id=>document.getElementById(id);
 // 隨機排列，標記 center 的題目固定在正中間；順序存起來，重新整理不會變
 function shuffle(){
@@ -102,8 +102,8 @@ const pic=i=>{const p=pics[TOPICS[i].name];return typeof p==='string'&&p.startsW
 function draw(){
   cells.forEach((c,i)=>{
     const p=pic(i);
-    c.classList.toggle('done',!!p);c.style.backgroundImage=p?`url("${p}")`:'';
-    c.setAttribute('aria-label',p?`${TOPICS[i].name}，已完成`:`第 ${i+1} 格，神祕題目，點擊揭曉`);
+    c.classList.toggle('done',!!p);c.disabled=!p;c.style.backgroundImage=p?`url("${p}")`:'';
+    c.setAttribute('aria-label',p?`${TOPICS[i].name}，已完成`:`第 ${i+1} 格，尚未揭曉`);
   });
   const wins=WINS.filter(w=>w.every(pic)),n=TOPICS.filter((_,i)=>pic(i)).length;
   $('lines').innerHTML=wins.map(w=>{
@@ -141,7 +141,7 @@ let worker,seq=0;
 const waiting=new Map();
 function ask(data,transfer=[]){
   if(!worker){
-    worker=new Worker('worker.js?v=7',{type:'module'});
+    worker=new Worker('worker.js?v=8',{type:'module'});
     worker.onmessage=({data:d})=>{
       if(d.progress){say(`正在下載辨識模型：${Math.round(d.progress/1e6)} MB（共約 155 MB）`);return}
       if(d.ready){say('正在辨識圖片…');return}
@@ -189,6 +189,10 @@ function offer(names,why,title){
   $('near').replaceChildren(...names.map(n=>{
     const b=document.createElement('button');b.type='button';b.textContent=`填到「${n}」`;
     b.onclick=()=>{place(n,anyThumb,`「${n}」已填上。`);$('pick').close()};return b}));
+  // 模型認不出來時的後路：自己從還沒完成的題目裡選
+  const rest=ALL.filter(t=>!pic(at(t.name))&&!names.includes(t.name));
+  $('other').hidden=!rest.length;
+  $('other').replaceChildren(new Option('都不是，自己選題目…',''),...rest.map(t=>new Option(t.name)));
   if(!$('card').open&&!$('pick').open)$('pick').showModal();
 }
 async function uploadAny(file){
@@ -211,7 +215,11 @@ async function uploadAny(file){
       const near=r.near.filter(open).slice(0,3);say('這張沒有找到符合的題目。');
       offer(near,near.length?'如果是下面其中一個，可以直接填上：':'請換一張照片。','沒有找到符合的題目');
     }
-  }catch(e){if(id===anyJob)say((ERR[e?.code]||ERR.failed)+(e?.code==='unreadable'?'':'急著用可以點御守，指定格子後直接填上。'))}
+  }catch(e){
+    if(id!==anyJob)return;
+    const why=ERR[e?.code]||ERR.failed;say(why);
+    if(e?.code!=='unreadable')offer([],why+'也可以先自己選題目填上。','目前無法辨識');
+  }
   finally{if(id===anyJob)$('any').disabled=false}
 }
 
@@ -229,11 +237,12 @@ cells.forEach((c,i)=>{
   c.onclick=()=>show(i);
   c.ondragover=e=>{e.preventDefault();c.classList.add('drag')};
   c.ondragleave=()=>c.classList.remove('drag');
-  c.ondrop=e=>{e.preventDefault();c.classList.remove('drag');upload(i,e.dataTransfer.files[0])};
+  c.ondrop=e=>{e.preventDefault();c.classList.remove('drag');uploadAny(e.dataTransfer.files[0])};
 });
 $('choose').onclick=()=>{$('file').value='';$('file').click()};
 $('file').onchange=e=>{const f=e.target.files[0];$('card').close();$('pick').close();current<0?uploadAny(f):upload(current,f)};
 $('any').onclick=$('again').onclick=()=>{current=-1;$('file').value='';$('file').click()};
+$('other').onchange=e=>{const n=e.target.value;if(n){place(n,anyThumb,`「${n}」已填上。`);$('pick').close()}};
 $('pickclose').onclick=()=>$('pick').close();
 $('pick').onclick=e=>{if(e.target===$('pick'))$('pick').close()};
 $('accept').onclick=()=>{fill(current,failed[current].thumb,`「${TOPICS[current].name}」已填上。`);$('card').close()};
