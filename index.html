@@ -36,6 +36,9 @@ dialog{width:min(440px,calc(100vw - 24px));border:0;border-radius:0;padding:20px
 dialog{box-shadow:0 -4px var(--edge),0 4px var(--edge),-4px 0 var(--edge),4px 0 var(--edge)}dialog::backdrop{background:#0009}
 dialog h2{margin:0 0 6px;font-size:26px;font-weight:400;line-height:1.2}dialog p{margin:0 0 14px}
 .photo{display:block;width:100%;max-height:46vh;object-fit:contain;background:#0002;border-radius:0;margin-bottom:14px}
+#win{width:min(270px,calc(100vw - 48px));padding:16px;text-align:center;overflow:hidden}#win[open]{animation:pop .28s steps(5)}@keyframes pop{from{transform:scale(.3)}}
+#wintop{margin:0 0 10px;color:light-dark(#b3261e,#ffb08a);font-size:20px}#winphoto{display:block;width:150px;height:150px;object-fit:cover;margin:0 auto 12px;border:4px solid #e0261b}#win p#winmore{margin:0 0 14px}
+#winok{min-height:46px;width:100%;border:0;background:var(--red);color:#fff}
 #near{margin-bottom:10px}#typed label{display:block;margin-bottom:6px}#typed .row{flex-wrap:nowrap}#other{flex:1;min-width:0;min-height:46px;padding:0 12px;border:2px solid var(--ink);border-radius:0;background:var(--card);color:inherit;font:inherit}#typederr{margin:6px 0 10px;min-height:1.5em;color:light-dark(#b3261e,#ff9d92)}#why{font-weight:400}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -51,13 +54,17 @@ dialog h2{margin:0 0 6px;font-size:26px;font-weight:400;line-height:1.2}dialog p
 <h2 id="name"></h2><img id="photo" class="photo" alt="" hidden><p id="why" hidden></p>
 <div class="row"><button class="main" id="choose" type="button"></button><button id="accept" type="button">就是這個，直接填上</button><button id="remove" type="button">移除照片</button><button id="close" type="button">關閉</button></div>
 </dialog>
+<dialog id="win" aria-labelledby="winname">
+<p id="wintop"></p><img id="winphoto" alt=""><h2 id="winname"></h2><p id="winmore"></p>
+<button id="winok" type="button">太好了</button>
+</dialog>
 <dialog id="pick" aria-labelledby="pickname">
 <h2 id="pickname">沒有找到符合的題目</h2><img id="pickphoto" class="photo" alt="剛才上傳的照片"><p id="pickwhy"></p>
 <div class="row" id="near"></div><form id="typed"><label for="other">自己輸入題目</label><div class="row"><input id="other" type="text" autocomplete="off" autocapitalize="off" enterkeyhint="done" maxlength="20" aria-describedby="typederr"><button class="main" type="submit">填上</button></div><p id="typederr" aria-live="polite"></p></form><div class="row"><button class="main" id="again" type="button">換一張照片</button><button id="pickclose" type="button">關閉</button></div>
 </dialog>
 <input id="file" type="file" accept="image/*" hidden>
 <script type="module">
-import {TOPICS as ALL,OTHERS} from './topics.js?v=16';
+import {TOPICS as ALL,OTHERS} from './topics.js?v=17';
 const N=Math.sqrt(ALL.length),KEY='photo-bingo-setouchi-v2',ORDER=KEY+'-order',$=id=>document.getElementById(id);
 // 隨機排列，標記 center 的題目固定在正中間；順序存起來，重新整理不會變
 function shuffle(){
@@ -135,9 +142,17 @@ function save(){
   try{localStorage.setItem(KEY,JSON.stringify(pics));return true}
   catch{say('這支手機的瀏覽器空間不足，照片可能無法保留，請先截圖。');return false}
 }
-function fill(i,data,text){
+// 辨識成功的小框框
+function celebrate(i,data,s){
+  $('wintop').textContent=s.n===TOPICS.length?'全部完成，恭喜！':s.more?'賓果！':'找到了！';
+  $('winphoto').src=data;$('winname').textContent=TOPICS[i].name;
+  $('winmore').textContent=s.more||s.n===TOPICS.length?`${s.n}／${TOPICS.length} 格，${s.wins} 條連線`:`第 ${i+1} 格 · 已完成 ${s.n}／${TOPICS.length}`;
+  $('win').showModal();
+}
+function fill(i,data,text,win=false){
   pics[TOPICS[i].name]=data;delete failed[i];
   const saved=save(),s=draw();
+  if(win){if(saved)say('');if(!document.querySelector('dialog[open]')){celebrate(i,data,s);return}}
   if(saved)say(s.n===TOPICS.length?`${s.n} 格全部完成，恭喜！`:s.more?`賓果！目前 ${s.wins} 條連線。`:text);
 }
 
@@ -188,7 +203,7 @@ async function upload(i,file){
     const px=crop(im);
     const r=await ask({topic:t,pixels:px},[px]);
     if(id!==job[i])return;
-    if(r.match)fill(i,thumb,`認出「${t}」，已填上。`);
+    if(r.match)fill(i,thumb,`認出「${t}」，已填上。`,true);
     else why=`這張比較像「${r.seen}」。`;
   }catch(e){
     if(id!==job[i])return;
@@ -202,9 +217,9 @@ async function upload(i,file){
 
 // 不指定格子：從 25 題裡找符合的，優先填還沒完成的格子
 const at=n=>TOPICS.findIndex(t=>t.name===n);
-function place(name,thumb,text){
+function place(name,thumb,text,win){
   const i=at(name);
-  job[i]++;cells[i].classList.remove('busy');fill(i,thumb,text);
+  job[i]++;cells[i].classList.remove('busy');fill(i,thumb,text,win);
   cells[i].classList.remove('hit');void cells[i].offsetWidth;cells[i].classList.add('hit');
   cells[i].scrollIntoView({block:'nearest'});
 }
@@ -230,7 +245,7 @@ async function uploadAny(file){
     const open=n=>!pic(at(n)),hit=r.found.find(open);
     const maybe=r.rivals.length?[r.found[0],...r.rivals].filter(open):[];
     if(maybe.length){say('這張無法確定是哪一題，請自己填。');offer([],'輸入題目名稱，照片就會填進那一格。','請自己填題目');}
-    else if(hit)place(hit,thumb,`認出「${hit}」，已填進第 ${at(hit)+1} 格。`);
+    else if(hit)place(hit,thumb,`認出「${hit}」，已填進第 ${at(hit)+1} 格。`,true);
     else if(r.found.length){
       const n=r.found[0];say(`這張是「${n}」，那一格已經完成了。`);
       offer([n],'那一格已經有照片了，要換成這張嗎？',`「${n}」已經完成`);
@@ -284,6 +299,7 @@ $('typed').onsubmit=e=>{
   place(hit[0],anyThumb,`「${hit[0]}」已填上。`);$('pick').close();
 };
 $('other').oninput=()=>$('typederr').textContent='';
+$('win').onclick=()=>$('win').close();   // 點任何地方都能關
 $('pickclose').onclick=()=>$('pick').close();
 $('pick').onclick=e=>{if(e.target===$('pick'))$('pick').close()};
 $('accept').onclick=()=>{fill(current,failed[current].thumb,`「${TOPICS[current].name}」已填上。`);$('card').close()};

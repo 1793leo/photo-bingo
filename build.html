@@ -3,7 +3,7 @@
 <!-- 維護用：把 topics.js 的英文描述算成向量，畫成黑白點陣（每個位元一個像素），截圖後還原成 vectors.bin -->
 <script type="module">
 import {AutoTokenizer,CLIPTextModelWithProjection} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-import {TOPICS,OTHERS} from './topics.js?v=16';
+import {TOPICS,OTHERS} from './topics.js?v=17';
 const L=[...TOPICS.flatMap(t=>t.en),...Object.values(OTHERS).flat()],R='Xenova/mobileclip_s0',s=document.getElementById('s'),c=document.getElementById('c');
 try{
   const tk=await AutoTokenizer.from_pretrained(R),tm=await CLIPTextModelWithProjection.from_pretrained(R,{dtype:'q8',device:'wasm'}),v=[];
