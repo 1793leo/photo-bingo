@@ -216,7 +216,7 @@ function offer(names,why,title){
   // 模型認不出來時的後路：自己從還沒完成的題目裡選
   const rest=ALL.filter(t=>!pic(at(t.name))&&!names.includes(t.name));
   $('other').hidden=!rest.length;
-  $('other').replaceChildren(new Option('都不是，自己選題目…',''),...rest.map(t=>new Option(t.name)));
+  $('other').replaceChildren(new Option(names.length?'都不是，自己選題目…':'選擇題目…',''),...rest.map(t=>new Option(t.name)));
   if(!$('card').open&&!$('pick').open)$('pick').showModal();
 }
 async function uploadAny(file){
@@ -232,7 +232,7 @@ async function uploadAny(file){
     if(id!==anyJob)return;
     const open=n=>!pic(at(n)),hit=r.found.find(open);
     const maybe=r.rivals.length?[r.found[0],...r.rivals].filter(open):[];
-    if(maybe.length){say('有兩個以上的題目都很像，請選一個。');offer(maybe,'這張比較像哪一個？','分不太清楚');}
+    if(maybe.length){say('這張無法確定是哪一題，請自己填。');offer([],'從清單選一個題目，照片就會填進那一格。','請自己填題目');}
     else if(hit)place(hit,thumb,`認出「${hit}」，已填進第 ${at(hit)+1} 格。`);
     else if(r.found.length){
       const n=r.found[0];say(`這張是「${n}」，那一格已經完成了。`);
