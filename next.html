@@ -4,7 +4,7 @@
 <div id="o" style="display:grid;grid-template-columns:repeat(12,1fr)"></div><script src="ort/ort.wasm.min.js"></script>
 <script type="module">
 import {AutoTokenizer,CLIPTextModelWithProjection} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-import {TOPICS,OTHERS} from './topics-next.js?t=4';
+import {TOPICS,OTHERS} from './topics-next.js?t=5';
 const L=[...TOPICS.flatMap(t=>t.en),...Object.values(OTHERS).flat()],R='Xenova/mobileclip_s0',s=document.getElementById('s'),c=document.getElementById('c');
 try{
   const tk=await AutoTokenizer.from_pretrained(R),tm=await CLIPTextModelWithProjection.from_pretrained(R,{dtype:'q8',device:'wasm'}),v=[];
@@ -16,7 +16,7 @@ try{
   const G={...Object.fromEntries(TOPICS.map(t=>[t.name,t.en])),...OTHERS},N=v.map(x=>{const l=Math.hypot(...x);return x.map(a=>a/l)});
   ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('ort/',location).href;
   const ss=await ort.InferenceSession.create(await(await fetch('https://huggingface.co/Xenova/mobileclip_s0/resolve/main/onnx/vision_model.onnx')).arrayBuffer(),{executionProviders:['wasm']}),out=[];
-  for(const[want,q,lim]of[['倉敷遊船','Kurashiki canal boat',8],['倉敷遊船','倉敷川 舟',8],['倉敷遊船','倉敷 川舟流し',6],['倉敷無船','Kurashiki Bikan street',5],['無','fishing boat harbor Japan',4],['無','sailboat sea',3],['無','ferry Japan',2],['無','Kyoto river',3],['瀨戶內海','Seto Inland Sea islands',3],['海邊夕陽','sunset beach sea',2],['海上鳥居','Itsukushima floating torii',2]]){
+  for(const[want,q,lim]of[['倉敷川','Kurashiki River',10],['倉敷川','倉敷川',10],['倉敷','Kurashiki Bikan',10],['船','Yanagawa boat punting',5],['木造溫泉','Dogo Onsen Honkan',5],['海邊夕陽','sunset sea boat',3],['金刀比羅宮','Konpira shrine stairs',4]]){
     const j=await(await fetch('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:q+' filetype:bitmap',gsrnamespace:6,gsrlimit:lim,prop:'imageinfo',iiprop:'url',iiurlwidth:330,format:'json',origin:'*'}))).json();
     for(const p of Object.values(j.query?.pages||{}))try{
       let bl;for(let a=0;a<3&&!bl;a++){const f=await fetch(p.imageinfo[0].thumburl);if(f.ok)bl=await f.blob();else await new Promise(r=>setTimeout(r,2000))}
