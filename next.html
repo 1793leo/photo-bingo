@@ -4,7 +4,7 @@
 <div id="o" style="display:grid;grid-template-columns:repeat(12,1fr)"></div><script src="ort/ort.wasm.min.js"></script>
 <script type="module">
 import {AutoTokenizer,CLIPTextModelWithProjection} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-import {TOPICS,OTHERS} from './topics-next.js?t=2';
+import {TOPICS,OTHERS} from './topics-next.js?t=3';
 const L=[...TOPICS.flatMap(t=>t.en),...Object.values(OTHERS).flat()],R='Xenova/mobileclip_s0',s=document.getElementById('s'),c=document.getElementById('c');
 try{
   const tk=await AutoTokenizer.from_pretrained(R),tm=await CLIPTextModelWithProjection.from_pretrained(R,{dtype:'q8',device:'wasm'}),v=[];
@@ -16,7 +16,7 @@ try{
   const G={...Object.fromEntries(TOPICS.map(t=>[t.name,t.en])),...OTHERS},N=v.map(x=>{const l=Math.hypot(...x);return x.map(a=>a/l)});
   ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('ort/',location).href;
   const ss=await ort.InferenceSession.create(await(await fetch('https://huggingface.co/Xenova/mobileclip_s0/resolve/main/onnx/vision_model.onnx')).arrayBuffer(),{executionProviders:['wasm']}),out=[];
-  for(const[want,q,lim]of[['金刀比羅宮','Kotohira-gu',7],['金刀比羅宮','Konpira shrine stairs',6],['金刀比羅宮','金刀比羅宮 本宮',7],['木造溫泉','Dogo Onsen Honkan',4],['日式城堡','Okayama castle',3],['高屋神社','高屋神社 鳥居',4],['海上鳥居','Itsukushima floating torii',4],['無/大橋','Great Seto Bridge',4],['漩渦','Naruto whirlpool',4],['無','Tokyo street',3],['無','Kyoto temple',4]]){
+  for(const[want,q,lim]of[['金刀比羅宮','Kotohira-gu',7],['金刀比羅宮','Konpira shrine stairs',6],['金刀比羅宮','金刀比羅宮 本宮',7],['木造溫泉','Dogo Onsen Honkan',4],['日式城堡','Okayama castle',2],['木造溫泉','道後温泉 本館',4],['高屋神社','高屋神社 鳥居',4],['海上鳥居','Itsukushima floating torii',4],['無/大橋','Great Seto Bridge',4],['無','Kyoto temple',4]]){
     const j=await(await fetch('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',generator:'search',gsrsearch:q+' filetype:bitmap',gsrnamespace:6,gsrlimit:lim,prop:'imageinfo',iiprop:'url',iiurlwidth:330,format:'json',origin:'*'}))).json();
     for(const p of Object.values(j.query?.pages||{}))try{
       let bl;for(let a=0;a<3&&!bl;a++){const f=await fetch(p.imageinfo[0].thumburl);if(f.ok)bl=await f.blob();else await new Promise(r=>setTimeout(r,2000))}
