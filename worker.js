@@ -1,7 +1,7 @@
 // 在瀏覽器內用 CLIP 模型比對圖片與題目，圖片不會上傳到任何伺服器。
 import { AutoTokenizer, AutoProcessor, CLIPTextModelWithProjection, CLIPVisionModelWithProjection, RawImage, env }
   from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-import { TOPICS, OTHERS } from './topics.js?v=6';
+import { TOPICS, OTHERS } from './topics.js?v=7';
 env.allowLocalModels = false;
 
 const MODEL = 'Xenova/clip-vit-base-patch32';
@@ -56,7 +56,7 @@ function load() {
 let queue = Promise.resolve();
 onmessage = ({ data }) => { queue = queue.then(() => run(data)); };
 
-async function run({ id, topic, pixels, width, height, all }) {
+async function run({ id, topic, pixels, width, height }) {
   try {
     const [processor, vision, vectors] = await load();
     if (!pixels) return postMessage({ id, loaded: true });
@@ -76,9 +76,14 @@ async function run({ id, topic, pixels, width, height, all }) {
       const share = weight[t.name] / rank.reduce((s, r) => s + r[1], 0);
       return { match: rank[0][0] === t.name || share >= PASS, seen: rank[0][0], share };
     };
-    const result = { id, ...judge(TOPICS.find(t => t.name === topic)) };
-    if (all) result.passed = TOPICS.map(t => [t.name, judge(t)]).filter(r => r[1].match).map(r => r[0]);
-    postMessage(result);
+    if (topic) return postMessage({ id, ...judge(TOPICS.find(t => t.name === topic)) });
+    // 沒指定題目：從全部題目裡找，最像的排前面。範圍大，所以一定要達到比重門檻
+    const byWeight = [...TOPICS].sort((a, b) => weight[b.name] - weight[a.name]);
+    postMessage({
+      id,
+      found: byWeight.filter(t => judge(t).share >= PASS).map(t => t.name),
+      near: byWeight.map(t => t.name)
+    });
   } catch (e) {
     console.error(e);
     postMessage({ id, error: e.code === 'model' ? 'model' : 'failed' });
