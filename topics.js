@@ -1,9 +1,9 @@
-// 賓果題目：改題目和描述都改這個檔案，改完要用 build.html 重新產生 vectors.json。格子順序每次隨機。
+// 賓果題目：改題目和描述都改這個檔案，改完要用 build.html 重新產生 vectors.bin。格子順序每次隨機。
 // name  題目名稱
 // en    給辨識模型看的英文外觀描述（模型只懂英文）
 // center: true  固定放在正中間
 // ok    可以同時出現在照片裡、不算認錯的其他題目
-const SEA = ['海邊夕陽', '瀨戶內海', '跨海大橋', '海上鳥居', '高屋神社', '日式小船', '漩渦'];
+const SEA = ['海邊夕陽', '瀨戶內海', '海上鳥居', '高屋神社', '日式小船', '漩渦'];
 
 export const TOPICS = [
   { name: '桃子',
@@ -31,8 +31,8 @@ export const TOPICS = [
   { name: '橘子',
     en: ['a photo of mandarin oranges', 'a photo of oranges on a tree', 'a photo of a glass or bottle of orange juice', 'a photo of citrus oranges in a crate'] },
   { name: '木造溫泉',
-    en: ['a photo of Dogo Onsen, a traditional wooden Japanese bathhouse building', 'a photo of an old multi-storey wooden Japanese hot spring inn', 'a photo of a traditional wooden Japanese bathhouse at night'] },
-  { name: '海邊夕陽', ok: SEA,
+    en: ['a photo of Dogo Onsen, a traditional wooden Japanese bathhouse building', 'a photo of an old multi-storey wooden Japanese hot spring inn', 'a photo of a traditional wooden Japanese bathhouse at night', 'a photo of a Japanese bathhouse with many layered tiled roofs in a town street'] },
+  { name: '海邊夕陽', ok: [...SEA, '大橋'],
     en: ['a photo of a sunset over the sea', 'a photo of an orange sky at sunset on the beach', 'a photo of a silhouette at sunset by the ocean'] },
   { name: '烏龍麵',
     en: ['a photo of a bowl of udon noodles', 'a photo of thick white Japanese udon noodles', 'a photo of cold udon noodles with dipping sauce', 'a photo of udon with tempura'] },
@@ -41,16 +41,16 @@ export const TOPICS = [
   { name: '呆呆獸', ok: ['人孔蓋'],
     en: ['Slowpoke, the pink Pokemon', 'a photo of a pink Slowpoke Pokemon plush toy', 'a photo of a pink Slowpoke Pokemon statue or decoration', 'a manhole cover with a pink Slowpoke Pokemon'] },
   { name: '高屋神社', ok: ['海邊夕陽', '瀨戶內海'],
-    en: ['a photo of a stone torii gate on a mountain top overlooking a town and the sea', 'a photo of a torii gate in the sky at the top of stone stairs', 'a photo of a grey stone torii gate with a view from a mountain'] },
+    en: ['a photo of a stone torii gate on a mountain top overlooking a town and the sea', 'a photo of a torii gate in the sky at the top of stone stairs', 'a photo of a grey stone torii gate with a view from a mountain', 'a photo of a white stone torii gate against a blue sky', 'a photo of a stone torii gate standing alone on a hilltop'] },
   { name: '貓咪',
     en: ['a photo of a cat', 'a photo of a stray cat on a street', 'a photo of a cat sleeping'] },
-  { name: '腳踏車', ok: SEA,
+  { name: '腳踏車', ok: [...SEA, '大橋'],
     en: ['a photo of a bicycle', 'a photo of a parked bicycle by the sea', 'a photo of a person riding a bicycle', 'a photo of rental bicycles'] },
   { name: '檸檬',
     en: ['a photo of lemons', 'a photo of lemons on a tree', 'a photo of a lemon drink or lemonade', 'a photo of lemon cakes or lemon flavored products with yellow packaging'] },
-  { name: '跨海大橋', ok: ['海邊夕陽', '瀨戶內海', '漩渦'],
-    en: ['a photo of a large suspension bridge over the sea', 'a photo of a long cable-stayed bridge between islands', 'a photo of people posing in front of a big bridge and the sea'] },
-  { name: '瀨戶內海', ok: [...SEA, '橄欖樹', '腳踏車'],
+  { name: '金刀比羅宮', ok: ['一般日式房屋', '一般鳥居或神社'],
+    en: ['a photo of Kotohira-gu, Konpira shrine in Kagawa', 'a photo of a long stone stairway leading up to a Japanese shrine', 'a photo of a Japanese shrine main hall with a cypress bark roof surrounded by forest', 'a photo of stone steps lined with souvenir shops and stone lanterns', 'a photo of the Konpira dog statue or yellow shrine amulets'] },
+  { name: '瀨戶內海', ok: [...SEA, '橄欖樹', '腳踏車', '大橋'],
     en: ['a photo of the sea with many small islands', 'a photo of a calm blue sea and islands on the horizon', 'a photo of a view of the Seto Inland Sea', 'a photo of a beach and the ocean'] },
   { name: '人孔蓋', ok: ['呆呆獸'],
     en: ['a photo of a decorative Japanese manhole cover', 'a photo of a colorful painted manhole cover on the street', 'a photo of a round metal manhole cover with a design'] },
@@ -70,6 +70,7 @@ export const OTHERS = {
   '狗': ['a photo of a real dog', 'a photo of a puppy', 'a photo of a dog with a collar'],
   '鳥': ['a photo of a bird'],
   '汽車或火車': ['a photo of a car', 'a photo of a train at a railway station', 'a photo of a bus', 'a photo of a motorcycle'],
+  '大橋': ['a photo of a large suspension bridge over the sea', 'a photo of a long cable-stayed bridge between islands', 'a photo of people posing in front of a big bridge and the sea'],
   '大船': ['a photo of a ferry ship'],
   '一般海浪或瀑布': ['a photo of waves breaking on rocks', 'a photo of a waterfall', 'a photo of the wake behind a boat'],
   '拉麵或其他麵': ['a photo of ramen', 'a photo of ramen with a boiled egg and pork slices', 'a photo of soba noodles', 'a photo of pasta'],

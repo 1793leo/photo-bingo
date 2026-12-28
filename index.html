@@ -57,7 +57,7 @@ dialog h2{margin:0 0 6px;font-size:26px;font-weight:400;line-height:1.2}dialog p
 </dialog>
 <input id="file" type="file" accept="image/*" hidden>
 <script type="module">
-import {TOPICS as ALL,OTHERS} from './topics.js?v=14';
+import {TOPICS as ALL,OTHERS} from './topics.js?v=15';
 const N=Math.sqrt(ALL.length),KEY='photo-bingo-setouchi-v2',ORDER=KEY+'-order',$=id=>document.getElementById(id);
 // 隨機排列，標記 center 的題目固定在正中間；順序存起來，重新整理不會變
 function shuffle(){
@@ -165,7 +165,7 @@ let worker,seq=0;
 const waiting=new Map();
 function ask(data,transfer=[]){
   if(!worker){
-    worker=new Worker('worker.js?v=13');
+    worker=new Worker('worker.js?v=15');
     worker.postMessage({topics:ALL.map(({name,en,ok})=>({name,en,ok})),others:OTHERS});
     worker.onmessage=({data:d})=>{
       if(d.stage){say({download:`第一次使用，正在下載辨識模型 ${d.mb}／46 MB`,load:'正在啟動辨識…',run:'正在辨識照片…'}[d.stage]);return}
@@ -231,7 +231,9 @@ async function uploadAny(file){
     const r=await ask({pixels:px},[px]);
     if(id!==anyJob)return;
     const open=n=>!pic(at(n)),hit=r.found.find(open);
-    if(hit)place(hit,thumb,`認出「${hit}」，已填進第 ${at(hit)+1} 格。`);
+    const maybe=r.rivals.length?[r.found[0],...r.rivals].filter(open):[];
+    if(maybe.length){say('有兩個以上的題目都很像，請選一個。');offer(maybe,'這張比較像哪一個？','分不太清楚');}
+    else if(hit)place(hit,thumb,`認出「${hit}」，已填進第 ${at(hit)+1} 格。`);
     else if(r.found.length){
       const n=r.found[0];say(`這張是「${n}」，那一格已經完成了。`);
       offer([n],'那一格已經有照片了，要換成這張嗎？',`「${n}」已經完成`);

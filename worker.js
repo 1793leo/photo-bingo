@@ -39,7 +39,7 @@ async function modelFile() {
 }
 
 async function vectors(count) {
-  const res = await fetch('vectors.bin?v=13');
+  const res = await fetch('vectors.bin?v=15');
   if (!res.ok) throw new Error('vectors ' + res.status);
   const raw = new Uint8Array(await res.arrayBuffer());
   if (raw.length !== count * DIM) throw new Error('vectors.bin 與 topics.js 不一致');
@@ -92,7 +92,10 @@ async function run({ id, topic, pixels }) {
       return postMessage({ id, match: r.share >= PASS || r.seen === topic, seen: r.seen });
     }
     const byWeight = [...topics].sort((a, b) => weight[b.name] - weight[a.name]);
-    postMessage({ id, found: byWeight.filter(t => judge(t).share >= PASS).map(t => t.name), near: byWeight.map(t => t.name) });
+    const found = byWeight.filter(t => judge(t).share >= PASS);
+    // 兩個不可能同時成立的題目都過關，表示分不清楚，交給玩家決定
+    const best = found[0], rivals = found.slice(1).filter(t => !best.ok?.includes(t.name) && !t.ok?.includes(best.name));
+    postMessage({ id, found: found.map(t => t.name), rivals: rivals.map(t => t.name), near: byWeight.map(t => t.name) });
   } catch (e) {
     console.error(e);
     postMessage({ id, error: e.code === 'model' ? 'model' : 'failed', detail: String(e?.message || e).slice(0, 120) });
