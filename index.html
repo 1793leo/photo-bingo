@@ -64,7 +64,7 @@ dialog h2{margin:0 0 6px;font-size:26px;font-weight:400;line-height:1.2}dialog p
 </dialog>
 <input id="file" type="file" accept="image/*" hidden>
 <script type="module">
-import {TOPICS as ALL,OTHERS} from './topics.js?v=17';
+import {TOPICS as ALL,OTHERS} from './topics.js?v=18';
 const N=Math.sqrt(ALL.length),KEY='photo-bingo-setouchi-v2',ORDER=KEY+'-order',$=id=>document.getElementById(id);
 // 隨機排列，標記 center 的題目固定在正中間；順序存起來，重新整理不會變
 function shuffle(){
@@ -78,7 +78,7 @@ function restore(){
   try{
     const names=JSON.parse(localStorage.getItem(ORDER)),fresh=ALL.filter(t=>!names.includes(t.name));
     // 換掉的題目由新題目接手原本的格子，其他格子不動
-    const a=names.map(n=>ALL.find(t=>t.name===n)||fresh.shift());
+    const a=names.map(n=>ALL.find(t=>t.name===n||t.was===n)||fresh.find(t=>!names.includes(t.was)));
     localStorage.setItem(ORDER,JSON.stringify(a.map(t=>t.name)));
     if(a.length===ALL.length&&new Set(a).size===a.length&&!a.includes(undefined))return a;
   }catch{}
@@ -96,6 +96,8 @@ const ERR={
 let pics={};
 try{pics=JSON.parse(localStorage.getItem(KEY))||{};for(const k of['photo-bingo-v1','photo-bingo-setouchi-v1','photo-bingo-setouchi-v1-order'])localStorage.removeItem(k)}catch{}
 for(const k of['transformers-cache','bingo-text'])self.caches?.delete(k).catch(()=>{});   // 清掉舊版模型
+// 改名的題目，照片跟著搬
+for(const t of ALL)if(t.was&&pics[t.was]){pics[t.name]??=pics[t.was];delete pics[t.was];try{localStorage.setItem(KEY,JSON.stringify(pics))}catch{}}
 navigator.storage?.persist?.().catch(()=>{});
 const job=TOPICS.map(()=>0),failed={};   // failed：辨識沒通過、等玩家決定的照片
 let current=-1,anyJob=0,anyThumb='',oldWins=0;
@@ -142,11 +144,13 @@ function save(){
   try{localStorage.setItem(KEY,JSON.stringify(pics));return true}
   catch{say('這支手機的瀏覽器空間不足，照片可能無法保留，請先截圖。');return false}
 }
-// 辨識成功的小框框
+// 辨識成功的小框框，按鈕文字隨機出現
+const CHEERS=['OKOK','太好了','使巴拉西'];
 function celebrate(i,data,s){
   $('wintop').textContent=s.n===TOPICS.length?'全部完成，恭喜！':s.more?'賓果！':'找到了！';
   $('winphoto').src=data;$('winname').textContent=TOPICS[i].name;
   $('winmore').textContent=s.more||s.n===TOPICS.length?`${s.n}／${TOPICS.length} 格，${s.wins} 條連線`:`第 ${i+1} 格 · 已完成 ${s.n}／${TOPICS.length}`;
+  $('winok').textContent=CHEERS[Math.floor(Math.random()*CHEERS.length)];
   $('win').showModal();
 }
 function fill(i,data,text,win=false){
@@ -180,8 +184,8 @@ let worker,seq=0;
 const waiting=new Map();
 function ask(data,transfer=[]){
   if(!worker){
-    worker=new Worker('worker.js?v=15');
-    worker.postMessage({topics:ALL.map(({name,en,ok})=>({name,en,ok})),others:OTHERS});
+    worker=new Worker('worker.js?v=18');
+    worker.postMessage({topics:ALL.map(({name,en,ok,min})=>({name,en,ok,min})),others:OTHERS});
     worker.onmessage=({data:d})=>{
       if(d.stage){say({download:`第一次使用，正在下載辨識模型 ${d.mb}／46 MB`,load:'正在啟動辨識…',run:'正在辨識照片…'}[d.stage]);return}
       const w=waiting.get(d.id);waiting.delete(d.id);

@@ -1,18 +1,20 @@
 // 賓果題目：改題目和描述都改這個檔案，改完要用 build.html 重新產生 vectors.bin。格子順序每次隨機。
 // name  題目名稱
+// was   改名前的名稱，讓已上傳的照片跟著過來
 // alias 打字輸入時也接受的別名，用空格分開
 // en    給辨識模型看的英文外觀描述（模型只懂英文）
 // center: true  固定放在正中間
+// min   這一題自己的門檻，沒寫就用 worker.js 的 PASS
 // ok    可以同時出現在照片裡、不算認錯的其他題目
-const SEA = ['海邊夕陽', '瀨戶內海', '海上鳥居', '高屋神社', '日式小船', '漩渦'];
+const SEA = ['海邊夕陽', '瀨戶內海', '海上鳥居', '高屋神社', '漩渦'];
 
 export const TOPICS = [
   { name: '桃子', alias: '桃太郎 白桃 水蜜桃',
     en: ['a photo of a peach', 'a photo of a peach-shaped object or souvenir', 'a pink peach shaped decoration', 'a statue or mailbox of Momotaro the peach boy'] },
   { name: '漩渦', alias: '旋渦 渦潮 鳴門',
     en: ['a photo of a whirlpool in the sea', 'a photo of the Naruto whirlpools', 'a photo of swirling white foam and turbulent currents in the ocean', 'a photo of a tidal whirlpool seen from a boat or a bridge', 'an aerial photo of a spiral vortex in blue sea water'] },
-  { name: '日式小船', alias: '川舟 遊船 木船', ok: ['海邊夕陽', '瀨戶內海'],
-    en: ['a photo of a small wooden Japanese boat on a canal', 'a photo of tourists in a wooden rowboat on a canal with willow trees', 'a photo of a boatman with a straw hat on a river boat'] },
+  { name: '倉敷遊船', min: .6, was: '日式小船', alias: '川舟 遊船 小船 倉敷川 倉敷',
+    en: ['a photo of a canal boat ride in the Kurashiki Bikan historical quarter', 'a photo of tourists in a small wooden boat on a narrow canal lined with willow trees and stone walls', 'a photo of a boatman with a pole steering a wooden boat past white-walled Japanese storehouses', 'a photo of people wearing straw hats in a wooden boat on a canal', 'a photo of a traditional wooden river boat on a calm canal in an old Japanese town'] },
   { name: '日式城堡', alias: '城樓 天守閣 岡山城 廣島城 松山城 高松城',
     en: ['a photo of a Japanese castle', 'a photo of a Japanese castle keep with tiled roofs on a stone wall', 'a photo of a black Japanese castle tower'] },
   { name: '海上鳥居', alias: '嚴島神社 宮島鳥居 大鳥居 紅色鳥居', ok: ['海邊夕陽', '瀨戶內海'],
@@ -33,7 +35,7 @@ export const TOPICS = [
     en: ['a photo of mandarin oranges', 'a photo of oranges on a tree', 'a photo of a glass or bottle of orange juice', 'a photo of citrus oranges in a crate'] },
   { name: '木造溫泉', alias: '道後溫泉 溫泉本館 湯屋',
     en: ['a photo of Dogo Onsen, a traditional wooden Japanese bathhouse building', 'a photo of an old multi-storey wooden Japanese hot spring inn', 'a photo of a traditional wooden Japanese bathhouse at night', 'a photo of a Japanese bathhouse with many layered tiled roofs in a town street'] },
-  { name: '海邊夕陽', alias: '日落 黃昏 晚霞', ok: [...SEA, '大橋'],
+  { name: '海邊夕陽', alias: '日落 黃昏 晚霞', ok: [...SEA, '大橋', '其他船隻', '大船'],
     en: ['a photo of a sunset over the sea', 'a photo of an orange sky at sunset on the beach', 'a photo of a silhouette at sunset by the ocean'] },
   { name: '烏龍麵', alias: '烏冬 讚岐',
     en: ['a photo of a bowl of udon noodles', 'a photo of thick white Japanese udon noodles', 'a photo of cold udon noodles with dipping sauce', 'a photo of udon with tempura'] },
@@ -51,7 +53,7 @@ export const TOPICS = [
     en: ['a photo of lemons', 'a photo of lemons on a tree', 'a photo of a lemon drink or lemonade', 'a photo of lemon cakes or lemon flavored products with yellow packaging'] },
   { name: '金刀比羅宮', alias: '金比羅 琴平宮', ok: ['一般日式房屋', '一般鳥居或神社'],
     en: ['a photo of Kotohira-gu, Konpira shrine in Kagawa', 'a photo of a long stone stairway leading up to a Japanese shrine', 'a photo of a Japanese shrine main hall with a cypress bark roof surrounded by forest', 'a photo of stone steps lined with souvenir shops and stone lanterns', 'a photo of the Konpira dog statue or yellow shrine amulets'] },
-  { name: '瀨戶內海', alias: '海景 大海 小島', ok: [...SEA, '橄欖樹', '腳踏車', '大橋'],
+  { name: '瀨戶內海', alias: '海景 大海 小島', ok: [...SEA, '橄欖樹', '腳踏車', '大橋', '其他船隻', '大船'],
     en: ['a photo of the sea with many small islands', 'a photo of a calm blue sea and islands on the horizon', 'a photo of a view of the Seto Inland Sea', 'a photo of a beach and the ocean'] },
   { name: '人孔蓋', alias: '下水道蓋 水溝蓋', ok: ['呆呆獸'],
     en: ['a photo of a decorative Japanese manhole cover', 'a photo of a colorful painted manhole cover on the street', 'a photo of a round metal manhole cover with a design'] },
@@ -64,6 +66,7 @@ export const OTHERS = {
   '人物': ['a selfie of a person', 'a photo of a group of people'],
   '街景': ['a photo of a city street', 'a photo of a city skyline at night', 'a photo of a crowded shopping street with neon signs', 'a photo of an empty country road', 'a photo of a modern building', 'a photo of a shop front'],
   '一般日式房屋': ['a photo of an ordinary Japanese house', 'a photo of a Japanese temple'],
+  '老街': ['a photo of an old Japanese street with white-walled storehouses', 'a photo of traditional Japanese merchant houses along a street', 'a photo of a woman in a kimono in an old town', 'a photo of a canal in an old Japanese town without boats'],
   '一般鳥居或神社': ['a photo of a small shrine in a forest'],
   '山或樹林': ['a photo of a mountain forest', 'a photo of a tree in a park'],
   '河流或湖泊': ['a photo of a river in a city', 'a photo of a lake'],
@@ -73,6 +76,7 @@ export const OTHERS = {
   '汽車或火車': ['a photo of a car', 'a photo of a train at a railway station', 'a photo of a bus', 'a photo of a motorcycle'],
   '大橋': ['a photo of a large suspension bridge over the sea', 'a photo of a long cable-stayed bridge between islands', 'a photo of people posing in front of a big bridge and the sea'],
   '大船': ['a photo of a ferry ship'],
+  '其他船隻': ['a photo of a fishing boat', 'a photo of a sailboat on the sea', 'a photo of boats in a harbor'],
   '一般海浪或瀑布': ['a photo of waves breaking on rocks', 'a photo of a waterfall', 'a photo of the wake behind a boat'],
   '拉麵或其他麵': ['a photo of ramen', 'a photo of ramen with a boiled egg and pork slices', 'a photo of soba noodles', 'a photo of pasta'],
   '飯類': ['a photo of a rice bowl', 'a photo of curry rice', 'a photo of sushi'],
