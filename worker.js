@@ -1,91 +1,108 @@
-// 在瀏覽器內用 CLIP 模型比對圖片與題目，圖片不會上傳到任何伺服器。
-import { AutoTokenizer, AutoProcessor, CLIPTextModelWithProjection, CLIPVisionModelWithProjection, RawImage, env }
-  from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
-import { TOPICS, OTHERS } from './topics.js?v=10';
-env.allowLocalModels = false;
+// 在手機瀏覽器內辨識圖片（MobileCLIP S0 + ONNX Runtime），照片不會上傳。
+// 題目描述的向量已事先算好放在 vectors.bin，手機只需要下載影像模型。
+importScripts('ort/ort.wasm.min.js');
+ort.env.wasm.numThreads = 1;
+ort.env.wasm.wasmPaths = new URL('ort/', self.location.href).href;
 
-const MODEL = 'Xenova/clip-vit-base-patch32';
-// 判定標準：該題目排第一名，或比重達到這個值。調高較嚴格，調低較寬鬆。
+const MODEL = 'https://huggingface.co/Xenova/mobileclip_s0/resolve/main/onnx/vision_model.onnx';
+const SIZE = 256, DIM = 512, STORE = 'bingo-model-s0';
+// 判定標準：該題目的比重要達到這個值。調高較嚴格，調低較寬鬆。
 const PASS = 0.25;
 
-const GROUPS = { ...Object.fromEntries(TOPICS.map(t => [t.name, t.en])), ...OTHERS };
-const LABELS = Object.values(GROUPS).flat();
+let topics, groups, ready;
 
-const files = {};
-const options = {
-  dtype: 'q8', device: 'wasm',
-  progress_callback: p => {
-    if (p.status !== 'progress') return;
-    files[p.file] = p.loaded || 0;
-    postMessage({ progress: Object.values(files).reduce((a, b) => a + b, 0) });
-  }
-};
-
-// 題目描述的向量只需要算一次，存起來下次直接用
-async function textVectors() {
-  const key = JSON.stringify([MODEL, LABELS]);
+// 模型只下載一次，存在瀏覽器裡
+async function modelFile() {
   let store;
   try {
-    store = await caches.open('bingo-text');
-    const hit = await store.match('vectors.json');
-    const saved = hit && await hit.json();
-    if (saved?.key === key) return saved.vectors;
-  } catch { /* 沒有快取就重新計算 */ }
-  const [tokenizer, model] = await Promise.all([
-    AutoTokenizer.from_pretrained(MODEL, options), CLIPTextModelWithProjection.from_pretrained(MODEL, options)]);
-  const vectors = [];
-  for (let i = 0; i < LABELS.length; i += 16) {
-    const { text_embeds } = await model(tokenizer(LABELS.slice(i, i + 16), { padding: true, truncation: true }));
-    vectors.push(...text_embeds.normalize().tolist());
+    store = await caches.open(STORE);
+    const hit = await store.match(MODEL);
+    if (hit) { postMessage({ stage: 'load' }); return await hit.arrayBuffer(); }
+  } catch { /* 無痕模式等情況沒有快取，照樣下載 */ }
+  const res = await fetch(MODEL);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const parts = [], reader = res.body.getReader();
+  let got = 0, told = -1;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    const mb = Math.floor(got / 1e6);
+    if (mb !== told) postMessage({ stage: 'download', mb: told = mb });
   }
-  await model.dispose();
-  try { await store?.put('vectors.json', new Response(JSON.stringify({ key, vectors }))); } catch { /* 空間不足也不影響使用 */ }
-  return vectors;
+  const blob = new Blob(parts);
+  const total = Number(res.headers.get('content-length'));
+  if (total && !res.headers.get('content-encoding') && blob.size < total) throw new Error('incomplete');
+  try { await store?.put(MODEL, new Response(blob)); } catch { /* 空間不足時下次再下載 */ }
+  postMessage({ stage: 'load' });
+  return blob.arrayBuffer();
 }
 
-let ready;
+async function vectors(count) {
+  const res = await fetch('vectors.bin?v=12');
+  if (!res.ok) throw new Error('vectors ' + res.status);
+  const raw = new Uint8Array(await res.arrayBuffer());
+  if (raw.length !== count * DIM) throw new Error('vectors.bin 與 topics.js 不一致');
+  return Array.from({ length: count }, (_, i) => {
+    const v = Float32Array.from(raw.subarray(i * DIM, (i + 1) * DIM), x => x - 128), n = Math.hypot(...v);
+    return v.map(x => x / n);
+  });
+}
+
 function load() {
-  ready ??= Promise.all([
-    AutoProcessor.from_pretrained(MODEL, options),
-    CLIPVisionModelWithProjection.from_pretrained(MODEL, options),
-    textVectors()
-  ]).catch(e => { ready = undefined; throw Object.assign(e, { code: 'model' }); });
+  ready ??= (async () => {
+    const text = await vectors(Object.values(groups).flat().length);
+    let file = await modelFile(), session;
+    try { session = await ort.InferenceSession.create(file, { executionProviders: ['wasm'] }); }
+    catch (e) { try { await caches.delete(STORE); } catch { } throw e; }   // 檔案損壞時下次重新下載
+    file = null;
+    return { text, session };
+  })().catch(e => { ready = undefined; throw Object.assign(new Error(e?.message || String(e)), { code: 'model' }); });
   return ready;
 }
 
-let queue = Promise.resolve();
-onmessage = ({ data }) => { queue = queue.then(() => run(data)); };
-
-async function run({ id, topic, pixels, width, height }) {
+async function run({ id, topic, pixels }) {
   try {
-    const [processor, vision, vectors] = await load();
-    if (!pixels) return postMessage({ id, loaded: true });
-    postMessage({ ready: true });
-    const image = new RawImage(new Uint8ClampedArray(pixels), width, height, 4).rgb();
-    const { image_embeds } = await vision(await processor(image));
-    const v = image_embeds.normalize().tolist()[0];
+    const { text, session } = await load();
+    if (!pixels) return postMessage({ id });
+    postMessage({ stage: 'run' });
+    const d = new Uint8ClampedArray(pixels), n = SIZE * SIZE, input = new Float32Array(3 * n);
+    for (let i = 0; i < n; i++) for (let ch = 0; ch < 3; ch++) input[ch * n + i] = d[i * 4 + ch] / 255;
+    const out = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, SIZE, SIZE]) });
+    const v = (out.image_embeds ?? out[session.outputNames[0]]).data, len = Math.hypot(...v);
+
     const weight = {};
     let k = 0;
-    for (const [name, labels] of Object.entries(GROUPS)) {
+    for (const [name, labels] of Object.entries(groups)) {
       weight[name] = 0;
-      for (const _ of labels) weight[name] += Math.exp(100 * vectors[k++].reduce((s, x, i) => s + x * v[i], 0) - 25);
+      for (const _ of labels) {
+        const t = text[k++];
+        let dot = 0;
+        for (let i = 0; i < DIM; i++) dot += t[i] * v[i];
+        weight[name] += Math.exp(100 * dot / len - 25);
+      }
     }
     // 每一題只跟「不能同時成立」的東西比，例如夕陽下的大橋可以算夕陽，也可以算大橋
     const judge = t => {
       const rank = Object.entries(weight).filter(([n]) => n === t.name || !t.ok?.includes(n)).sort((a, b) => b[1] - a[1]);
-      const share = weight[t.name] / rank.reduce((s, r) => s + r[1], 0);
-      return { match: rank[0][0] === t.name || share >= PASS, seen: rank[0][0], share };
+      return { share: weight[t.name] / rank.reduce((s, r) => s + r[1], 0), seen: rank[0][0] };
     };
-    if (topic) return postMessage({ id, ...judge(TOPICS.find(t => t.name === topic)) });
-    // 沒指定題目：從全部題目裡找，最像的排前面。範圍大，所以一定要達到比重門檻
-    const byWeight = [...TOPICS].sort((a, b) => weight[b.name] - weight[a.name]);
-    postMessage({
-      id,
-      found: byWeight.filter(t => judge(t).share >= PASS).map(t => t.name),
-      near: byWeight.map(t => t.name)
-    });
+    if (topic) {
+      const r = judge(topics.find(t => t.name === topic));
+      return postMessage({ id, match: r.share >= PASS || r.seen === topic, seen: r.seen });
+    }
+    const byWeight = [...topics].sort((a, b) => weight[b.name] - weight[a.name]);
+    postMessage({ id, found: byWeight.filter(t => judge(t).share >= PASS).map(t => t.name), near: byWeight.map(t => t.name) });
   } catch (e) {
     console.error(e);
-    postMessage({ id, error: e.code === 'model' ? 'model' : 'failed' });
+    postMessage({ id, error: e.code === 'model' ? 'model' : 'failed', detail: String(e?.message || e).slice(0, 120) });
   }
 }
+
+let queue = Promise.resolve();
+onmessage = ({ data }) => {
+  if (data.topics) {
+    topics = data.topics;
+    groups = { ...Object.fromEntries(topics.map(t => [t.name, t.en])), ...data.others };
+  } else queue = queue.then(() => run(data));
+};

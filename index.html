@@ -57,7 +57,7 @@ dialog h2{margin:0 0 6px;font-size:26px;font-weight:400;line-height:1.2}dialog p
 </dialog>
 <input id="file" type="file" accept="image/*" hidden>
 <script type="module">
-import {TOPICS as ALL} from './topics.js?v=10';
+import {TOPICS as ALL,OTHERS} from './topics.js?v=12';
 const N=Math.sqrt(ALL.length),KEY='photo-bingo-setouchi-v1',ORDER=KEY+'-order',$=id=>document.getElementById(id);
 // 隨機排列，標記 center 的題目固定在正中間；順序存起來，重新整理不會變
 function shuffle(){
@@ -79,12 +79,13 @@ const span=[...Array(N).keys()];
 const WINS=[...span.map(r=>span.map(c=>r*N+c)),...span.map(c=>span.map(r=>r*N+c)),span.map(i=>i*N+i),span.map(i=>i*N+N-1-i)];
 const ERR={
   unreadable:'無法開啟這個檔案，請改用 JPG 或 PNG 圖片。',
-  model:'辨識模型下載失敗，請確認網路。',
+  model:'辨識模型無法載入，請確認網路後再試一次。',
   worker:'無法啟動辨識功能，請確認網路正常、瀏覽器是新版。',
   failed:'辨識時發生問題，請再試一次。'
 };
 let pics={};
 try{pics=JSON.parse(localStorage.getItem(KEY))||{};localStorage.removeItem('photo-bingo-v1')}catch{}
+for(const k of['transformers-cache','bingo-text'])self.caches?.delete(k).catch(()=>{});   // 清掉舊版模型
 navigator.storage?.persist?.().catch(()=>{});
 const job=TOPICS.map(()=>0),failed={};   // failed：辨識沒通過、等玩家決定的照片
 let current=-1,anyJob=0,anyThumb='',oldWins=0;
@@ -140,17 +141,24 @@ function shrink(im,max){
   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
   return c;
 }
+// 模型看的是正中央的正方形，256x256
+function crop(im){
+  const S=256,k=S/Math.min(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k,c=document.createElement('canvas');
+  c.width=c.height=S;const g=c.getContext('2d',{willReadFrequently:true});
+  g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,S,S);g.drawImage(im,(S-w)/2,(S-h)/2,w,h);
+  return g.getImageData(0,0,S,S).data.buffer;
+}
 // 辨識在 worker.js 裡進行，照片不會離開這台裝置
 let worker,seq=0;
 const waiting=new Map();
 function ask(data,transfer=[]){
   if(!worker){
-    worker=new Worker('worker.js?v=10',{type:'module'});
+    worker=new Worker('worker.js?v=12');
+    worker.postMessage({topics:ALL.map(({name,en,ok})=>({name,en,ok})),others:OTHERS});
     worker.onmessage=({data:d})=>{
-      if(d.progress){say(`正在下載辨識模型：${Math.round(d.progress/1e6)} MB（共約 155 MB）`);return}
-      if(d.ready){say('正在辨識圖片…');return}
+      if(d.stage){say({download:`第一次使用，正在下載辨識模型 ${d.mb}／46 MB`,load:'正在啟動辨識…',run:'正在辨識照片…'}[d.stage]);return}
       const w=waiting.get(d.id);waiting.delete(d.id);
-      d.error?w?.reject({code:d.error}):w?.resolve(d);
+      d.error?w?.reject({code:d.error,detail:d.detail}):w?.resolve(d);
     };
     worker.onerror=()=>{for(const w of waiting.values())w.reject({code:'worker'});waiting.clear();worker.terminate();worker=null};
   }
@@ -165,8 +173,8 @@ async function upload(i,file){
   try{
     const im=await load(file);
     thumb=shrink(im,480).toDataURL('image/jpeg',.75);
-    const c=shrink(im,640),px=c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer;
-    const r=await ask({topic:t,pixels:px,width:c.width,height:c.height},[px]);
+    const px=crop(im);
+    const r=await ask({topic:t,pixels:px},[px]);
     if(id!==job[i])return;
     if(r.match)fill(i,thumb,`認出「${t}」，已填上。`);
     else why=`這張比較像「${r.seen}」。`;
@@ -207,8 +215,8 @@ async function uploadAny(file){
     const im=await load(file);
     if(id!==anyJob)return;
     const thumb=anyThumb=shrink(im,480).toDataURL('image/jpeg',.75);
-    const c=shrink(im,640),px=c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer;
-    const r=await ask({pixels:px,width:c.width,height:c.height},[px]);
+    const px=crop(im);
+    const r=await ask({pixels:px},[px]);
     if(id!==anyJob)return;
     const open=n=>!pic(at(n)),hit=r.found.find(open);
     if(hit)place(hit,thumb,`認出「${hit}」，已填進第 ${at(hit)+1} 格。`);
@@ -221,7 +229,7 @@ async function uploadAny(file){
     }
   }catch(e){
     if(id!==anyJob)return;
-    const why=ERR[e?.code]||ERR.failed;say(why);
+    const why=(ERR[e?.code]||ERR.failed)+(e?.detail?`（${e.detail}）`:'');say(why);
     if(e?.code!=='unreadable')offer([],why+'也可以先自己選題目填上。','目前無法辨識');
   }
   finally{if(id===anyJob)anyBusy=false}
@@ -256,6 +264,6 @@ $('close').onclick=()=>$('card').close();
 $('card').onclick=e=>{if(e.target===$('card'))$('card').close()};
 draw();
 </script>
-<script type="module" src="scene.js?v=10"></script>
+<script type="module" src="scene.js?v=12"></script>
 </body>
 </html>
