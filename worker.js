@@ -72,7 +72,7 @@ async function run({ id, topic, pixels, width, height }) {
       .map(([name, labels]) => [name, labels.reduce((s, l) => s + scores[l], 0)])
       .sort((a, b) => b[1] - a[1]);
     const mine = rank.find(r => r[0] === topic)[1];
-    postMessage({ id, match: rank[0][0] === topic || mine >= PASS, seen: rank[0][0] });
+    postMessage({ id, match: rank[0][0] === topic || mine >= PASS, seen: rank[0][0], mine, top: rank.slice(0, 3) });
   } catch (e) {
     console.error(e);
     postMessage({ id, error: e.code === 'model' ? 'model' : 'failed' });
